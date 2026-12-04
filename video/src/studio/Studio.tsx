@@ -14,6 +14,8 @@ import { Big, Cta, Gallery, Hook, Quiz, type SceneProps, SeedContext, Show, Spli
 import { getLook, headStyle, type Look, LookContext, type Role, type TransitionName } from "./looks";
 import { type PhotoInfo, PhotoInfoContext } from "./photo";
 import { Collage, Real } from "./real";
+import { Burst, Glint, shakeAt, SpeedLines } from "./fx";
+import { random } from "remotion";
 
 // Mẫu "Studio": mỗi cảnh một bố cục, nền và mẫu thiết kế khác nhau (poster, bài đăng, app, web...),
 // ảnh thật CC0, chuyển cảnh nhanh (đẩy, quét, zoom, chớp), phụ đề vàng, logo Design24 góc trên.
@@ -31,10 +33,12 @@ export type StudioData = {
   scenes: StudioScene[];
   credits?: { title?: string; creator?: string; source?: string; url?: string }[];
   photoInfo?: PhotoInfo; // kích thước + dòng ghi công từng ảnh (autopost/photos.py)
-  voice?: { src: string; dur: number; text: string }[];
+  // Giọng đọc: một file cho cả cảnh (src), hoặc từng câu (parts, có khoảng nghỉ giữa câu, render/voice.py)
+  voice?: { src?: string; dur: number; text: string; parts?: VoicePart[] }[];
   music?: string;
 };
 
+type VoicePart = { src: string; at: number; dur: number; text: string };
 export const FPS = 30;
 const T = 8;
 const DELAY = 5;
@@ -44,7 +48,8 @@ const CAP_Y = 1430;
 const lines = (d: StudioData) =>
   d.scenes.map((s, i) => {
     const v = d.voice?.[i];
-    return v ? { text: v.text, dur: v.dur, src: v.src as string | undefined } : { text: s.say, dur: Math.max(2, s.say.length / CPS), src: undefined };
+    const parts: VoicePart[] | undefined = v?.parts;
+    return v ? { text: v.text, dur: v.dur, src: v.src as string | undefined, parts } : { text: s.say, dur: Math.max(2, s.say.length / CPS), src: undefined, parts: undefined };
   });
 const MIN: Record<StudioScene["type"], number> = { hook: 70, show: 110, split: 100, quiz: 120, big: 75, swatches: 110, stat: 90, tips: 110, gallery: 90, cta: 110, real: 100, collage: 100 };
 const durations = (d: StudioData) => lines(d).map((l, i) => Math.max(MIN[d.scenes[i].type], DELAY + Math.ceil(l.dur * FPS) + T + 6));
@@ -238,7 +243,7 @@ export const Studio: React.FC<StudioData> = (raw) => {
     starts.push(i > 0 ? at - T : 0);
     at += dur - (i > 0 ? T : 0);
   });
-  const spans = ls.flatMap((l, i) => (l.src ? [[starts[i] + DELAY, starts[i] + DELAY + Math.ceil(l.dur * FPS)]] : []));
+  const spans = ls.flatMap((l, i) => (l.src || l.parts ? [[starts[i] + DELAY, starts[i] + DELAY + Math.ceil(l.dur * FPS)]] : []));
   const duck = (f: number) =>
     spans.reduce((m, [a, b]) => Math.min(m, interpolate(f, [a - 8, a, b, b + 12], [1, 0.3, 0.3, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })), 1);
   const prog = frame / durationInFrames;
@@ -247,6 +252,8 @@ export const Studio: React.FC<StudioData> = (raw) => {
     <LookContext.Provider value={look}>
     <PhotoInfoContext.Provider value={raw.photoInfo ?? {}}>
     <AbsoluteFill style={{ background: "#000" }}>
+      {/* Rung khung + nhún zoom ở mỗi lần cắt cảnh */}
+      <AbsoluteFill style={shakeAt(frame, [0, ...starts.slice(1).map((c) => c + Math.floor(T / 2))], 18)}>
       <TransitionSeries>
         {data.scenes.map((s, i) => (
           <React.Fragment key={i}>
@@ -257,9 +264,21 @@ export const Studio: React.FC<StudioData> = (raw) => {
           </React.Fragment>
         ))}
       </TransitionSeries>
+      </AbsoluteFill>
+      {/* Bùng nổ ở mỗi lần cắt cảnh: vệt sáng quét, đường tốc độ, nổ hạt ở một góc khác nhau mỗi lần */}
+      {starts.slice(1).map((c, i) => {
+        const at = c + Math.floor(T / 2);
+        return (
+          <React.Fragment key={`fx${i}`}>
+            <SpeedLines at={at - 2} color={i % 2 ? look.accent : "#fff"} />
+            <Glint at={at} />
+            <Burst at={at} x={160 + 760 * random(`cx${i}`)} y={360 + 900 * random(`cy${i}`)} size={480} n={26} seed={`cut${i}`} sound="boom" vol={0.25} />
+          </React.Fragment>
+        );
+      })}
       {/* Thanh tiến độ + logo + chủ đề */}
       <div style={{ position: "absolute", left: 0, top: 0, height: 8, width: `${prog * 100}%`, background: accent }} />
-      {frame < starts[last] && (
+      {(data.scenes[last].type !== "cta" || frame < starts[last]) && (
         <div style={{ position: "absolute", left: 50, right: 50, top: 50, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ background: "#fff", borderRadius: Math.min(16, look.radius + 4), padding: "8px 14px", boxShadow: "0 8px 20px rgba(0,0,0,.3)" }}>
             <Img src={staticFile("logo-d24.png")} style={{ width: 100, display: "block" }} />
@@ -283,12 +302,26 @@ export const Studio: React.FC<StudioData> = (raw) => {
           <Audio src={staticFile("whoosh.wav")} volume={0.3} />
         </Sequence>
       ))}
-      {ls.map((l, i) => (
-        <Sequence key={`v${i}`} from={starts[i] + DELAY} durationInFrames={Math.ceil(l.dur * FPS) + 8}>
-          {l.src && <Audio src={staticFile(l.src)} volume={1} />}
-          <Caption text={l.text} dur={l.dur} look={look} />
-        </Sequence>
-      ))}
+      {ls.map((l, i) =>
+        l.parts ? (
+          // Từng câu một: tiếng và phụ đề bắt đầu đúng lúc câu đó được đọc, giữa các câu có khoảng nghỉ
+          l.parts.map((pt, k) => {
+            const next = l.parts![k + 1];
+            const len = Math.ceil(((next ? next.at : pt.at + pt.dur) - pt.at) * FPS) + (next ? 0 : 8);
+            return (
+              <Sequence key={`v${i}-${k}`} from={starts[i] + DELAY + Math.round(pt.at * FPS)} durationInFrames={Math.max(1, len)}>
+                <Audio src={staticFile(pt.src)} volume={1} />
+                <Caption text={pt.text} dur={pt.dur} look={look} />
+              </Sequence>
+            );
+          })
+        ) : (
+          <Sequence key={`v${i}`} from={starts[i] + DELAY} durationInFrames={Math.ceil(l.dur * FPS) + 8}>
+            {l.src && <Audio src={staticFile(l.src)} volume={1} />}
+            <Caption text={l.text} dur={l.dur} look={look} />
+          </Sequence>
+        ),
+      )}
     </AbsoluteFill>
     </PhotoInfoContext.Provider>
     </LookContext.Provider>

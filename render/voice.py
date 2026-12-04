@@ -209,6 +209,27 @@ def resolve_voice(voice):
     raise SystemExit(f"Không tìm thấy giọng '{voice}' trong Vbee")
 
 
+# Nghỉ sau mỗi câu (giây), theo dấu kết câu: người dùng muốn ngắt nghỉ, nhịp câu tự nhiên hơn (04/12/2026)
+PAUSE = {".": 0.32, "!": 0.3, "?": 0.5, ":": 0.22, "": 0.25}
+SENT = re.compile(r"(?<=[.!?:])\s+(?=\S)")
+
+
+def _by_sentence(line, sub, voice, folder, slug, i, speed):
+    """Mẫu Studio: đọc từng câu một file, chèn khoảng nghỉ giữa các câu, phụ đề khớp đúng từng câu.
+    Trả về {"dur": tổng, "text": phụ đề cả cảnh, "parts": [{"src","at","dur","text"}]}."""
+    say, show = SENT.split(line.strip()), SENT.split(sub.strip())
+    if len(say) != len(show):
+        say, show = [line], [sub]
+    parts, at = [], 0.0
+    for k, (x, y) in enumerate(zip(say, show)):
+        f = folder / f"{i}-{k}.mp3"
+        tts(x, voice, f, speed)
+        d = round(duration(f), 2)
+        parts.append({"src": f"voice/{slug}/{i}-{k}.mp3", "at": round(at, 2), "dur": d, "text": y})
+        at += d + (PAUSE.get(x.strip()[-1:], PAUSE[""]) if k < len(say) - 1 else 0)
+    return {"dur": round(at, 2), "text": sub, "parts": parts}
+
+
 def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
@@ -235,6 +256,9 @@ def main(argv=None):
     folder.mkdir(parents=True, exist_ok=True)
     data["voice"] = []
     for i, (line, sub) in enumerate(lines):
+        if data.get("template") == "studio":
+            data["voice"].append(_by_sentence(line, sub, voice, folder, slug, i, a.speed))
+            continue
         f = folder / f"{i}.mp3"
         tts(line, voice, f, a.speed)
         data["voice"].append({"src": f"voice/{slug}/{i}.mp3", "dur": round(duration(f), 2), "text": sub})

@@ -3,6 +3,7 @@ import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoCon
 import { Pop } from "../artboard/steps";
 import { Ico } from "../kienthuc/kit";
 import { headStyle, useLook, useTone } from "./looks";
+import { Burst } from "./fx";
 import { PhotoCard, photoBox, PhotoInfoContext, usePhoto } from "./photo";
 import { Background, BOTTOM, clamp, type CollageScene, type PhotoNote, type RealScene, type SceneProps, SeedContext, Title, TOP, W } from "./scenes";
 
@@ -130,6 +131,10 @@ export const Real: React.FC<SceneProps<RealScene>> = ({ s, vd }) => {
       <Pop at={2} vol={0.3} />
       {notes.map((n, i) => <Pop key={i} at={tAt(n, i)} vol={0.3} />)}
       {s.verdict && <Pop at={vAt} vol={0.5} />}
+      <Burst at={4} x={W / 2} y={y0 + box.h / 2} size={Math.max(420, box.w * 0.6)} seed="real" n={18} rays={false} sound="none" />
+      {pinned.map((n, i) => <Burst key={`b${i}`} at={tAt(n, notes.indexOf(n)) + 8} x={(W - box.w) / 2 + (n.x ?? 0.5) * box.w} y={y0 + 14 + (n.y ?? 0.5) * box.h} size={240} n={14} rays={false} seed={`ring${i}`} vol={0.25} />)}
+      {loose.map((n, i) => <Burst key={`l${i}`} at={tAt(n, notes.indexOf(n)) + 6} x={W / 2} y={bottom + 40 + i * 86} size={260} n={14} rays={false} seed={`st${i}`} vol={0.25} />)}
+      {s.verdict && <Burst at={vAt + 3} x={(W + box.w) / 2 - 50} y={y0 + 30} size={380} seed="verdict" n={26} sound="boom" vol={0.4} />}
     </AbsoluteFill>
   );
 };
@@ -182,6 +187,7 @@ export const Collage: React.FC<SceneProps<CollageScene>> = ({ s, vd }) => {
         );
       })}
       {items.map((_, i) => <Pop key={i} at={4 + (i * vd * 0.7) / n} vol={0.3} />)}
+      {items.map((_, i) => <Burst key={`b${i}`} at={10 + (i * vd * 0.7) / n} x={i % 2 ? 760 : 320} y={top + slot * i + slot / 2} size={300} n={16} seed={`col${i}`} vol={0.25} />)}
     </AbsoluteFill>
   );
 };

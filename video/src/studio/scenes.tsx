@@ -6,6 +6,7 @@ import { Ico } from "../kienthuc/kit";
 import { blend, contrast, Framed, framedHeight, type Knobs, SIZE, type Spec } from "./specimens";
 import { fitSize, headStyle, type Look, type Resolved, type Role, useLook, useTone } from "./looks";
 import { Credit, PhotoCard, photoBox, usePhoto } from "./photo";
+import { Burst } from "./fx";
 
 // Các loại cảnh của mẫu Studio. Mỗi cảnh chiếm toàn khung 1080x1920; vùng nội dung y 150..1380,
 // phụ đề vàng ở y ~1430, phần dưới cùng để trống cho giao diện TikTok/Reels.
@@ -365,6 +366,7 @@ export const Hook: React.FC<SceneProps<HookScene>> = ({ s }) => {
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
       {body}
       {s.lines.map((_, i) => <Pop key={i} at={6 + i * 7} vol={0.25} />)}
+      <Burst at={6 + (s.lines.length - 1) * 7 + 10} x={540} y={hook === "split" || hook === "frame" ? 1150 : 900} size={560} seed="hook" n={30} sound="boom" vol={0.45} />
     </AbsoluteFill>
   );
 };
@@ -416,6 +418,7 @@ export const Show: React.FC<SceneProps<ShowScene>> = ({ s, vd }) => {
         </div>
       )}
       <Pop at={at + 8} vol={0.45} />
+      <Burst at={at + 10} x={W / 2} y={top + box.h / 2} size={Math.max(380, box.w * 0.6)} seed={`show${at}`} sound="boom" vol={0.35} />
       {(s.notes ?? []).map((n, i) => <Pop key={i} at={6 + vd * (n.at ?? 0.2)} vol={0.25} />)}
     </AbsoluteFill>
   );
@@ -460,6 +463,7 @@ export const Split: React.FC<SceneProps<SplitScene>> = ({ s, vd }) => {
       </div>
       <Pop at={4} vol={0.3} />
       <Pop at={at} vol={0.5} />
+      <Burst at={at + 6} x={stack ? W / 2 : W / 2 + box.w / 2 + 20} y={stack ? top + avail * 0.75 : top + avail / 2} size={360} seed={`split${at}`} />
     </AbsoluteFill>
   );
 };
@@ -505,6 +509,7 @@ export const Quiz: React.FC<SceneProps<QuizScene>> = ({ s, vd }) => {
       )}
       {[0, 1, 2].map((i) => <Pop key={i} at={reveal - (3 - i) * fps * 0.6} vol={0.2} />)}
       <Pop at={reveal} vol={0.6} />
+      <Burst at={reveal + 2} x={stack ? W / 2 : s.answer === "a" ? W / 2 - box.w / 2 - 22 : W / 2 + box.w / 2 + 22} y={stack ? (s.answer === "a" ? top + avail * 0.27 : top + avail * 0.73) : top + avail / 2} size={420} seed={`quiz${reveal}`} n={30} sound="boom" vol={0.4} />
     </AbsoluteFill>
   );
 };
@@ -559,6 +564,7 @@ export const Big: React.FC<SceneProps<BigScene>> = ({ s }) => {
           </div>
         )}
       </div>
+      <Burst at={4 + n * 4 + 4} x={540} y={pic ? TOP + 50 + pic.h + 60 + (BOTTOM - TOP - 110 - pic.h) / 2 : BOTTOM / 2 + 40} size={560} seed="big" n={30} sound="boom" vol={0.4} />
     </AbsoluteFill>
   );
 };
@@ -642,6 +648,7 @@ export const Stat: React.FC<SceneProps<StatScene>> = ({ s, vd }) => {
       </div>
       <Pop at={6} vol={0.3} />
       {(s.items ?? []).map((_, i) => <Pop key={i} at={6 + vd * 0.5 + i * 8} vol={0.25} />)}
+      <Burst at={20} x={540} y={TOP + 280} size={520} seed="stat" n={30} sound="boom" vol={0.4} />
     </AbsoluteFill>
   );
 };
@@ -686,6 +693,7 @@ export const Tips: React.FC<SceneProps<TipsScene>> = ({ s, vd }) => {
         })}
       </div>
       {s.items.map((_, i) => <Pop key={i} at={10 + (i * vd * 0.75) / n} vol={0.25} />)}
+      {s.items.map((_, i) => <Burst key={`b${i}`} at={14 + (i * vd * 0.75) / n} x={140} y={(band ? 710 : TOP + 230) + i * (band ? 152 : 180) + 66} size={200} n={12} rays={false} seed={`tip${i}`} vol={0.2} />)}
     </AbsoluteFill>
   );
 };

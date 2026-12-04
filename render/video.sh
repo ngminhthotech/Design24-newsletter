@@ -9,7 +9,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$(dirname "$out")"
 cd "$root/video"
 [ -d node_modules ] || npm ci --no-audit --no-fund >/dev/null
-[ -f public/music.wav ] || python3 "$root/render/music.py" public/ >/dev/null
+[ -f public/boom.wav ] || python3 "$root/render/music.py" public/ >/dev/null
 [ -f public/nhac-lofi.wav ] || python3 "$root/render/tracks.py" public/ >/dev/null
 comp="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("Studio" if d.get("template")=="studio" else "Artboard" if "palettes" in d else "KienThuc")' "$json")"
 tmp="$(mktemp -d)"
