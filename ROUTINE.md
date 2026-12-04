@@ -117,10 +117,11 @@ Mẫu cũ (Artboard, `examples/artboard-*.json`) vẫn chạy được nhưng kh
 Cuối mỗi video, trước outro "Bản tin Design24", có một đoạn avatar AI đọc 2 câu: tóm tắt ý chính, rồi kêu gọi theo dõi kênh. Thêm vào gốc `video.json`:
 
 ```json
-"avatar": {"recap": "Tóm lại, câu dài thì dùng chữ thường cho dễ đọc. Chỉ viết hoa khi chữ thật ngắn, dưới 5 chữ."}
+"avatar": {"recap": "Ảnh đẹp mấy mà chữ đè lên sản phẩm là hỏng cả bài. Phủ một lớp tối, căn thẳng một mép, bỏ sticker thừa, khách sẽ nhìn đúng chỗ."}
 ```
 
-- `recap` bắt đầu bằng "Tóm lại,", 80 đến 120 ký tự, nói được ý chính cho người chưa xem cả video, giọng nói chuyện tự nhiên.
+- `recap` 80 đến 130 ký tự, chốt lại vấn đề của bài một cách truyền cảm: nói thẳng cái giá của việc làm sai rồi điều cần làm, như đang nói với một người bạn. Không mở đầu bằng "Tóm lại" hay câu sáo rỗng (người dùng yêu cầu ngày 04/12/2026).
+- Câu kêu gọi theo dõi phải dứt khoát, thúc người xem bấm theo dõi ngay.
 - Câu kêu gọi theo dõi có sẵn (`render/avatar.py`, đổi bằng `avatar.cta` nếu cần).
 - Xem trước lời đọc và thời lượng: `python3 render/avatar.py script <thư mục bài>`. Tạo giọng Vbee: `python3 render/avatar.py voice <thư mục bài>` (ra `avatar-giong.mp3`).
 - Khi có `avatar.mp4` (avatar Topview nhép môi theo `avatar-giong.mp3`) cạnh `video.json`, `render/video.sh` tự chèn trước outro. Không có file đó thì video dựng như cũ. Không tự gọi Topview: tốn credit, phải hỏi người dùng.

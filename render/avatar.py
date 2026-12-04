@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import voice as vb  # noqa: E402
 
-CTA = "Theo dõi Design24 để mỗi ngày học thêm một mẹo thiết kế nhé!"
+CTA = "Bấm theo dõi Design24 ngay bây giờ, mỗi ngày một mẹo, tay nghề thiết kế lên hẳn một bậc!"
 CHARS_PER_SEC = 17.5          # tốc độ đọc đo được của giọng Hoài Anh bản quảng cáo (04/12/2026)
 TOPVIEW_PER_SEC = 0.1         # Avatar 4: khoảng 1,2 credit cho 12 giây (ước tính của Topview ngày 04/12/2026)
 MAX_SECONDS = 14
@@ -32,7 +32,7 @@ def recap_from_tips(spec):
         if s.get("type") == "tips" and s.get("say"):
             body = PREFIX.sub("", s["say"].strip())
             body = re.sub(r"\s*(là xong|nhé)\.?$", "", body).rstrip(".")
-            return f"Tóm lại: {body}."
+            return f"Nhớ kỹ nhé: {body}."
     return None
 
 
