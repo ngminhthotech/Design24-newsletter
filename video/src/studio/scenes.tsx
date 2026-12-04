@@ -537,7 +537,7 @@ export const Big: React.FC<SceneProps<BigScene>> = ({ s }) => {
           <PhotoCard src={s.photo!} w={pic.w} h={pic.h} />
         </div>
       )}
-      <div style={{ position: "absolute", left: 70, right: 70, top: pic ? TOP + 50 + pic.h + 60 : 0, bottom: 1920 - BOTTOM, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: left ? "flex-start" : "center" }}>
+      <div style={{ position: "absolute", left: 70, right: 70, top: pic ? TOP + 50 + pic.h + 60 : 0, bottom: 1920 - BOTTOM, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: left ? "flex-start" : "center", scale: String(1 + frame * 0.0007), transformOrigin: left ? "0 50%" : "50% 50%" }}>
         {s.icon && !pic && (
           <div style={{ marginBottom: 40, scale: String(iconP), width: 150, height: 150, borderRadius: Math.min(40, look.radius * 1.4), background: tone.accent, display: "flex", alignItems: "center", justifyContent: "center", rotate: "-6deg" }}>
             <Ico name={s.icon} size={86} color={tone.accentInk} stroke={2.4} />

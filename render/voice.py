@@ -5,7 +5,7 @@ tên tiếng Anh sang cách đọc theo assets/phat-am.json; phụ đề trên h
 
 Xác thực: Network secret của môi trường Claude cho host api.vbee.vn gắn sẵn 2 header
 Authorization: Bearer <token> và App-Id: <app id>. Chạy ở nơi khác thì đặt VBEE_TOKEN và VBEE_APP_ID.
-Giọng: --voice hoặc biến môi trường VBEE_VOICE (mặc định giọng clone Hoài Anh bản kể chuyện).
+Giọng: --voice hoặc biến môi trường VBEE_VOICE (mặc định giọng clone Hoài Anh đọc nhanh).
 
 Ví dụ:
   python3 render/voice.py examples/kienthuc-mau.json --dry-run          # chỉ in lời đọc
@@ -29,8 +29,8 @@ import requests
 API = "https://api.vbee.vn/v1/tts"
 VOICES_API = "https://vbee.vn/api/public/v1/voices"
 LEGACY_API = "https://vbee.vn/api/v1/tts"
-# Giọng clone Hoài Anh bản kể chuyện: nghe máy kiểm tra (render/nghe_lai.py) sai dấu ít hơn hẳn bản quảng cáo (04/12/2026)
-DEFAULT_VOICE = "s_cantho_male_nguyenhoaianhdemo_zero_shot_story_vc"
+# Giọng clone Hoài Anh "đọc nhanh" bản quảng cáo, người dùng chọn ngày 04/12/2026 sau khi bản cũ đọc sai dấu nhiều
+DEFAULT_VOICE = "s_cantho_male_nghoaianhdocnhanh_zero_shot_advertise_vc"
 DEFAULT_SPEED = "1.0"
 MAX_CHARS = 300
 ROOT = Path(__file__).resolve().parent.parent

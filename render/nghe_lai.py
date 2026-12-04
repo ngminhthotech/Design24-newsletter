@@ -27,10 +27,40 @@ ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "video" / "public"
 
 
+DIGITS = "không một hai ba bốn năm sáu bảy tám chín".split()
+
+
+def num_words(n):
+    """Số nhỏ hơn 100 viết bằng chữ, để "10" máy nghe được khớp với "mười" trong lời viết."""
+    n = int(n)
+    if n < 10:
+        return DIGITS[n]
+    if n < 20:
+        return "mười" + ("" if n == 10 else " " + ("lăm" if n % 10 == 5 else DIGITS[n % 10]))
+    if n < 100:
+        u = n % 10
+        return DIGITS[n // 10] + " mươi" + ("" if u == 0 else " " + ("mốt" if u == 1 else "lăm" if u == 5 else DIGITS[u]))
+    return str(n)
+
+
 def norm(t):
     t = unicodedata.normalize("NFC", t.lower())
+    t = re.sub(r"(\d+)\s*m\b", r"\1 mét", t)
+    t = re.sub(r"\d+", lambda m: num_words(m.group()) if len(m.group()) <= 2 else m.group(), t)
     t = re.sub(r"[^\w\s]", " ", t)
     return t.split()
+
+
+def compare(heard, *wants):
+    """Các chỗ lệch giữa lời máy nghe và lời viết (lấy bản viết khớp nhất: lời đọc hoặc chữ gốc)."""
+    best = None
+    for want in wants:
+        a, b = norm(want), norm(heard)
+        sm = difflib.SequenceMatcher(a=a, b=b)
+        d = [(" ".join(a[i1:i2]), " ".join(b[j1:j2])) for op, i1, i2, j1, j2 in sm.get_opcodes() if op != "equal"]
+        if best is None or len(d) < len(best):
+            best = d
+    return best
 
 
 def load(f):
@@ -58,11 +88,7 @@ def main(argv=None):
             segs, _ = model.transcribe(load(PUBLIC / pt["src"]), language="vi", beam_size=5)
             heard = " ".join(s.text.strip() for s in segs)
             want = pt.get("say") or pt["text"]
-            a, b = norm(want), norm(heard)
-            sm = difflib.SequenceMatcher(a=a, b=b)
-            diffs = [(" ".join(a[i1:i2]), " ".join(b[j1:j2])) for op, i1, i2, j1, j2 in sm.get_opcodes() if op != "equal"]
-            # bỏ qua lệch chỉ do số viết bằng chữ / chữ số
-            diffs = [(x, y) for x, y in diffs if not (re.fullmatch(r"[\d\s]*", y) or re.fullmatch(r"[\d\s]*", x))]
+            diffs = compare(heard, want, pt["text"])
             mark = "OK " if not diffs else "LỆCH"
             print(f"[{mark}] cảnh {i + 1} câu {k + 1}: {pt['text']}")
             if diffs:
