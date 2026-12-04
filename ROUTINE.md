@@ -124,6 +124,8 @@ Cuối mỗi video, trước outro "Bản tin Design24", có một đoạn avata
 - Câu kêu gọi theo dõi phải dứt khoát, thúc người xem bấm theo dõi ngay.
 - Câu kêu gọi theo dõi có sẵn (`render/avatar.py`, đổi bằng `avatar.cta` nếu cần).
 - Xem trước lời đọc và thời lượng: `python3 render/avatar.py script <thư mục bài>`. Tạo giọng Vbee: `python3 render/avatar.py voice <thư mục bài>` (ra `avatar-giong.mp3`).
+- Video Topview tải về (`avatar-topview-goc.mp4`) vẽ lại chữ trong ảnh nên chữ bị méo. Luôn chạy `python3 render/lower_third.py <ảnh avatar gốc> avatar-topview-goc.mp4 avatar.mp4`: che vùng băng chữ rồi cho tên, từng dòng, từng logo cắt từ ảnh gốc bật lên lần lượt.
+- Có `avatar.mp4` thì cảnh `cta` cuối bị bỏ khi dựng (avatar đã kêu gọi theo dõi).
 - Khi có `avatar.mp4` (avatar Topview nhép môi theo `avatar-giong.mp3`) cạnh `video.json`, `render/video.sh` tự chèn trước outro. Không có file đó thì video dựng như cũ. Không tự gọi Topview: tốn credit, phải hỏi người dùng.
 
 ## 3. Chú thích
