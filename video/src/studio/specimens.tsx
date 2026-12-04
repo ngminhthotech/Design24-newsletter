@@ -111,9 +111,7 @@ const photoSrc = (p?: string) => (p ? (p.startsWith("http") ? p : staticFile(p))
 const Photo: React.FC<{ src?: string; style?: React.CSSProperties; pos?: string }> = ({ src, style, pos = "center" }) =>
   src ? (
     <Img src={photoSrc(src)!} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos, display: "block", ...style }} />
-  ) : (
-    <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#9AA5B1,#5B6875)", ...style }} />
-  );
+  ) : null;
 const lines = (t: string) => t.split("\n").map((l, i) => <div key={i}>{l}</div>);
 const MIS = [-34, 22, -16, 28, -8];
 const off = (s: Spec, i: number) => `${(s.mis ?? 0) * MIS[i % MIS.length]}px 0px`;

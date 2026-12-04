@@ -13,7 +13,8 @@ import { Burst } from "./fx";
 
 export const W = 1080;
 export const TOP = 150;
-export const BOTTOM = 1390;
+// Đáy vùng nội dung. Video không còn phụ đề (04/12/2026) nên nội dung dùng hết chiều cao, nằm giữa khung, to rõ.
+export const BOTTOM = 1780;
 export const YELLOW = "#FFE500";
 const RED = "#FF3B3B";
 const GREEN = "#19C37D";
@@ -195,7 +196,7 @@ export const Background: React.FC<{ bg?: Bg; photo?: string; fallback?: Role }> 
 };
 
 // Tiêu đề cảnh: chữ trượt lên trong mặt nạ
-export const Title: React.FC<{ text: string; tone: Resolved; top?: number; size?: number }> = ({ text, tone, top = TOP + 20, size = 66 }) => {
+export const Title: React.FC<{ text: string; tone: Resolved; top?: number; size?: number }> = ({ text, tone, top = TOP + 20, size = 80 }) => {
   const frame = useCurrentFrame();
   const look = useLook();
   const left = look.align === "left";
@@ -317,9 +318,9 @@ export const Hook: React.FC<SceneProps<HookScene>> = ({ s }) => {
         <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 880, overflow: "hidden" }}>{photo}</div>
         <Credit text={credit} style={{ right: 30, top: 700 }} />
         <div style={{ position: "absolute", left: 0, right: 0, top: cut, bottom: -100, background: tone.css, clipPath: "polygon(0 70px, 100% 0, 100% 100%, 0 100%)" }} />
-        <div style={{ position: "absolute", left: 70, right: 70, top: cut + 120 }}>
-          {kicker(tone.accent, tone.accentInk)}
-          {linesEl(tone.ink, tone.accentInk, tone.accent, 136, 940)}
+        <div style={{ position: "absolute", left: 70, right: 70, top: cut + 70, height: 1920 - 760 - 70 - 110, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: left ? "flex-start" : "center" }}>
+          <div>{kicker(tone.accent, tone.accentInk)}</div>
+          <div>{linesEl(tone.ink, tone.accentInk, tone.accent, 170, 940)}</div>
         </div>
       </>
     );
@@ -618,21 +619,26 @@ export const Stat: React.FC<SceneProps<StatScene>> = ({ s, vd }) => {
   const k = useSp(0);
   const v = useSp(4, 11, 200);
   const { aspect } = usePhoto(s.photo);
-  const pic = s.photo && s.bg !== "photo" ? photoBox(aspect, 940, s.items?.length ? 380 : 560) : null;
+  const pic = s.photo && s.bg !== "photo" ? photoBox(aspect, 940, s.items?.length ? 560 : 700) : null;
   const picP = useSp(Math.round(vd * 0.25), 14, 120);
-  const itemsTop = pic ? 730 + pic.h + 70 : 980;
+  // Cả khối (số to, ảnh, ô phụ) nằm giữa khung theo chiều dọc
+  const headH = (s.kicker ? 90 : 0) + 340 + 70;
+  const total = headH + (pic ? 50 + pic.h + 28 : 0) + (s.items?.length ? 60 + 220 : 0);
+  const y0 = Math.max(TOP, (TOP + BOTTOM - total) / 2);
+  const picTop = y0 + headH + 50;
+  const itemsTop = pic ? picTop + pic.h + 28 + 60 : y0 + headH + 60;
   return (
     <AbsoluteFill>
       <Background bg={pic ? s.bg ?? "ink" : s.bg ?? "ink"} photo={pic ? undefined : s.photo} fallback="ink" />
       {pic && (
-        <div style={{ position: "absolute", left: (W - pic.w) / 2 - 14, top: 730, rotate: `${-1.5 * picP}deg`, scale: String(0.6 + 0.4 * picP), opacity: Math.min(1, picP * 1.5) }}>
+        <div style={{ position: "absolute", left: (W - pic.w) / 2 - 14, top: picTop, rotate: `${-1.5 * picP}deg`, scale: String(0.6 + 0.4 * picP), opacity: Math.min(1, picP * 1.5) }}>
           <PhotoCard src={s.photo!} w={pic.w} h={pic.h} border={12} />
         </div>
       )}
-      <div style={{ position: "absolute", left: 70, right: 70, top: TOP + 90, textAlign: left ? "left" : "center" }}>
+      <div style={{ position: "absolute", left: 70, right: 70, top: y0, textAlign: left ? "left" : "center" }}>
         {s.kicker && <div style={{ display: "inline-block", ...headStyle(look), fontSize: 36, letterSpacing: 3, color: tone.accentInk, background: tone.accent, padding: "6px 20px", scale: String(k), borderRadius: look.radius > 20 ? 999 : look.radius / 2, transformOrigin: left ? "0 50%" : "50% 50%" }}>{s.kicker}</div>}
         <div style={{ ...headStyle(look), fontSize: fitSize(look, s.value, 300, 900), lineHeight: 1.05, color: look.mark === "color" ? tone.accent : tone.ink, marginTop: 30, scale: String(0.6 + 0.4 * v), transformOrigin: left ? "0 50%" : "50% 50%", whiteSpace: "nowrap" }}>{shown}</div>
-        <div style={{ fontFamily: look.body, fontWeight: 700, fontSize: 46, color: tone.ink, opacity: interpolate(frame, [20, 32], [0, 1], clamp) }}>{s.label}</div>
+        <div style={{ fontFamily: look.body, fontWeight: 800, fontSize: 58, color: tone.ink, opacity: interpolate(frame, [20, 32], [0, 1], clamp) }}>{s.label}</div>
       </div>
       <div style={{ position: "absolute", left: 70, right: 70, top: itemsTop, display: "flex", gap: 24, justifyContent: left ? "flex-start" : "center" }}>
         {(s.items ?? []).map((it, i) => {
@@ -641,14 +647,14 @@ export const Stat: React.FC<SceneProps<StatScene>> = ({ s, vd }) => {
           return (
             <div key={i} style={{ flex: 1, maxWidth: 440, background: tone.light ? "#fff" : "rgba(255,255,255,.08)", border: `3px solid ${tone.light ? "rgba(0,0,0,.1)" : "rgba(255,255,255,.18)"}`, borderRadius: look.radius, padding: "28px 26px", textAlign: "center", opacity: p, translate: `0px ${(1 - p) * 80}px` }}>
               <div style={{ ...headStyle(look), fontSize: fitSize(look, it.value, 96, 360), color: tone.light ? look.block : tone.accent, lineHeight: 1 }}>{it.value}</div>
-              <div style={{ fontFamily: look.body, fontWeight: 600, fontSize: 32, color: tone.light ? "#111" : "#fff", marginTop: 10 }}>{it.label}</div>
+              <div style={{ fontFamily: look.body, fontWeight: 700, fontSize: 38, color: tone.light ? "#111" : "#fff", marginTop: 10 }}>{it.label}</div>
             </div>
           );
         })}
       </div>
       <Pop at={6} vol={0.3} />
       {(s.items ?? []).map((_, i) => <Pop key={i} at={6 + vd * 0.5 + i * 8} vol={0.25} />)}
-      <Burst at={20} x={540} y={TOP + 280} size={520} seed="stat" n={30} sound="boom" vol={0.4} />
+      <Burst at={20} x={540} y={y0 + 200} size={520} seed="stat" n={30} sound="boom" vol={0.4} />
     </AbsoluteFill>
   );
 };
@@ -670,30 +676,30 @@ export const Tips: React.FC<SceneProps<TipsScene>> = ({ s, vd }) => {
       <Background bg={bg} />
       {band && (
         <>
-          <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 560, overflow: "hidden", clipPath: "polygon(0 0, 100% 0, 100% 88%, 0 100%)" }}>
+          <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 640, overflow: "hidden", clipPath: "polygon(0 0, 100% 0, 100% 88%, 0 100%)" }}>
             <Img src={staticFile(s.photo!)} style={{ width: "100%", height: "100%", objectFit: "cover", scale: String(z) }} />
             <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 30%)" }} />
           </div>
-          <Credit text={credit} style={{ right: 30, top: 470 }} />
+          <Credit text={credit} style={{ right: 30, top: 545 }} />
         </>
       )}
-      <Title text={s.title} tone={tone} top={band ? 570 : TOP + 60} />
-      <div style={{ position: "absolute", left: 70, right: 70, top: band ? 710 : TOP + 230, display: "flex", flexDirection: "column", gap: band ? 18 : 30 }}>
+      <Title text={s.title} tone={tone} top={band ? 670 : TOP + 60} />
+      <div style={{ position: "absolute", left: 70, right: 70, top: band ? 830 : TOP + 260, display: "flex", flexDirection: "column", gap: band ? 30 : 36 }}>
         {s.items.map((it, i) => {
           const d = 10 + (i * vd * 0.75) / n;
           const p = interpolate(frame, [d, d + 12], [0, 1], { ...clamp, easing: outExpo });
           const acc = tone.accent;
           const accInk = tone.accentInk;
           return (
-            <div key={i} style={{ display: "flex", alignItems: "center", gap: 28, background: light ? "#fff" : "rgba(255,255,255,.14)", border: `2px solid ${light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.25)"}`, borderRadius: look.radius, padding: band ? "20px 28px" : "28px 30px", boxShadow: light ? "0 10px 26px rgba(0,0,0,.08)" : "none", opacity: p, translate: `${(1 - p) * (i % 2 ? -500 : 500)}px 0px` }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 28, background: light ? "#fff" : "rgba(255,255,255,.14)", border: `2px solid ${light ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.25)"}`, borderRadius: look.radius, padding: band ? "30px 30px" : "34px 32px", boxShadow: light ? "0 10px 26px rgba(0,0,0,.08)" : "none", opacity: p, translate: `${(1 - p) * (i % 2 ? -500 : 500)}px 0px` }}>
               <div style={{ flex: "none", width: 92, height: 92, borderRadius: look.radius > 30 ? "50%" : Math.min(24, look.radius), background: acc, display: "flex", alignItems: "center", justifyContent: "center", ...headStyle(look), fontSize: 60, color: accInk }}>{i + 1}</div>
-              <div style={{ fontFamily: look.body, fontWeight: 700, fontSize: 44, lineHeight: 1.25, color: light ? "#111" : "#fff" }}>{it}</div>
+              <div style={{ fontFamily: look.body, fontWeight: 800, fontSize: 54, lineHeight: 1.2, color: light ? "#111" : "#fff" }}>{it}</div>
             </div>
           );
         })}
       </div>
       {s.items.map((_, i) => <Pop key={i} at={10 + (i * vd * 0.75) / n} vol={0.25} />)}
-      {s.items.map((_, i) => <Burst key={`b${i}`} at={14 + (i * vd * 0.75) / n} x={140} y={(band ? 710 : TOP + 230) + i * (band ? 152 : 180) + 66} size={200} n={12} rays={false} seed={`tip${i}`} vol={0.2} />)}
+      {s.items.map((_, i) => <Burst key={`b${i}`} at={14 + (i * vd * 0.75) / n} x={140} y={(band ? 830 : TOP + 260) + i * (band ? 186 : 198) + 76} size={200} n={12} rays={false} seed={`tip${i}`} vol={0.2} />)}
     </AbsoluteFill>
   );
 };

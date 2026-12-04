@@ -120,6 +120,10 @@ Kiểm tra lời đọc: `python3 render/voice.py <thư mục>/video.json --dry-
 
 **Nghe lại bằng máy (bắt buộc trước khi dựng):** `python3 render/nghe_lai.py <thư mục>/video.json` (cần `pip install faster-whisper`). Lệnh tạo giọng từng câu, cho máy nghe lại và in các câu "LỆCH" kèm từ bị đọc khác. Đổi từ bị lệch sang từ khác cùng nghĩa, dễ đọc hơn (ví dụ "hình dán" -> "hình trang trí", "căn thẳng theo lề" -> "thẳng hàng bên trái", "đè" -> "che"), chạy lại tới khi in "Mọi câu máy nghe khớp lời viết". Giọng đã tạo được lưu sẵn, lúc dựng dùng lại nên không tốn thêm Vbee. Giọng mặc định là clone Hoài Anh bản đọc nhanh (`s_cantho_male_nghoaianhdocnhanh_zero_shot_advertise_vc`), do anh/chị chủ kênh chọn ngày 04/12/2026.
 
+**Chọn bản đọc đúng từng tiếng (bắt buộc):** `python3 render/doc_chuan.py <thư mục>/video.json` (cần `pip install torch transformers` bản CPU). Mỗi câu tạo tới 4 bản đọc, máy nghe theo âm (không đoán chữ như Whisper) và giữ bản đúng dấu nhất. Câu nào in "CÒN SAI" thì đổi từ rồi chạy lại, sau đó chạy thêm `nghe_lai.py` để hai bộ nghe soát chéo.
+
+**Ảnh phải đúng chủ đề:** ưu tiên ảnh Wikimedia Commons theo tên file (`"photo": "commons:<Tên file.jpg>"`), xem lưới ảnh của một thể loại bằng `python3 -m autopost.photos commons "Shops in Hanoi" [trang]`. Không dùng ảnh chỉ "gần gần" chủ đề (ví dụ tô phở cho bài biển hiệu).
+
 **Soát video thành phẩm (bắt buộc trước khi hẹn giờ):** `python3 render/kiem_tra_video.py <video.mp4> --json <thư mục>/video.json --main <số giây phần chính>`. Lệnh đo độ lớn tiếng (chuẩn -14 LUFS, đỉnh dưới -0.5 dBTP), tìm khoảng lặng dài, khung đen, hình đứng yên, độ sáng từng giây, cho máy nghe lại bản trộn cuối, và lưu lưới ảnh `<video>-luoi.jpg` để xem bằng mắt. Phải in "ĐẠT" mới được hẹn giờ.
 
 Kiểm tra hình trước khi hẹn giờ: dựng bằng `--dry-run`, rồi cắt 24 khung hình đều nhau thành một ảnh lưới và xem kỹ: chữ không tràn, không đè nhau, vòng khoanh đúng chỗ, ảnh hợp nội dung, không có 2 khung liền nhau trông giống hệt. Có lỗi thì sửa `video.json` và dựng lại với `--rerender --dry-run` trước khi hẹn giờ.

@@ -14,7 +14,7 @@ cd "$root/video"
 comp="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("Studio" if d.get("template")=="studio" else "Artboard" if "palettes" in d else "KienThuc")' "$json")"
 tmp="$(mktemp -d)"
 # Ảnh minh họa "photo:<từ khóa>" -> tải ảnh CC0 (Openverse) vào public/photos
-if grep -q '"photo:' "$json"; then
+if grep -qE '"(photo|commons):' "$json"; then
   (cd "$root" && python3 -m autopost.photos resolve "$json" "$tmp/photos.json" >/dev/null)
   json="$tmp/photos.json"
 fi

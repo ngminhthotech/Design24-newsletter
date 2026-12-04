@@ -45,6 +45,7 @@ def num_words(n):
 
 def norm(t):
     t = unicodedata.normalize("NFC", t.lower())
+    t = re.sub(r"(\d+)\s*cm\b", r"\1 xăng ti mét", t)
     t = re.sub(r"(\d+)\s*m\b", r"\1 mét", t)
     t = re.sub(r"\d+", lambda m: num_words(m.group()) if len(m.group()) <= 2 else m.group(), t)
     t = re.sub(r"[^\w\s]", " ", t)

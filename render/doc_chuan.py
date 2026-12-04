@@ -1,0 +1,141 @@
+"""Chọn bản đọc đúng nhất cho từng câu (bắt buộc trước khi dựng video mẫu Studio).
+
+Người dùng phàn nàn giọng Vbee đọc sai dấu, đọc ngọng (04/12/2026). Whisper (render/nghe_lai.py) hay "tự sửa"
+lời nghe cho khớp câu có nghĩa nên bỏ sót lỗi dấu. Lệnh này nghe lại bằng mô hình wav2vec2 tiếng Việt
+(nghe theo âm, không đoán chữ) và so từng tiếng: phụ âm đầu, vần và dấu thanh.
+
+Vbee mỗi lần đọc cùng một câu ra một bản hơi khác, có bản đúng dấu, có bản sai. Với mỗi câu, lệnh tạo tối đa
+--takes bản (mặc định 4), chấm từng bản, giữ bản ít tiếng sai nhất vào bộ nhớ giọng (video/public/voice/cache),
+nên lúc dựng video tự dùng đúng bản đó.
+
+  python3 render/doc_chuan.py <thư mục bài>/video.json [--takes 4]
+
+Câu nào bản tốt nhất vẫn còn tiếng sai thì in "CÒN SAI" kèm tiếng bị đọc lệch: đổi sang từ khác dễ đọc hơn,
+rồi chạy lại. Trả về mã 1 nếu còn câu sai.
+Giọng miền Nam (giọng clone Hoài Anh) đọc "gi" như "d", "v" như "d", cuối "n" như "ng", cuối "t" như "c":
+những chỗ đó không tính là sai.
+Cần: pip install torch transformers (bản CPU), lần đầu tải mô hình khoảng 400 MB.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "render"))
+import voice as V  # noqa: E402
+
+MODEL = "nguyenvulebinh/wav2vec2-base-vietnamese-250h"
+TONES = {"̀": "huyền", "́": "sắc", "̃": "ngã", "̉": "hỏi", "̣": "nặng"}
+ONSET = [("gi", "d"), ("v", "d"), ("tr", "ch"), ("s", "x"), ("r", "d"), ("qu", "w"), ("ngh", "ng"), ("gh", "g"), ("k", "c")]
+CODA = [("nh", "n"), ("ng", "n"), ("ch", "t"), ("c", "t")]
+ALIKE = {"dầy": "dày", "giây": "dây", "giày": "dày"}
+
+
+def syllable(w):
+    """Tách một tiếng thành (phần chữ đã gộp các âm miền Nam đọc giống nhau, dấu thanh)."""
+    w = ALIKE.get(w, w)
+    d = unicodedata.normalize("NFD", w)
+    tone = next((TONES[c] for c in d if c in TONES), "ngang")
+    base = unicodedata.normalize("NFC", "".join(c for c in d if c not in TONES))
+    for a, b in ONSET:
+        if base.startswith(a) and len(base) > len(a):
+            base = b + base[len(a):]
+            break
+    for a, b in CODA:
+        if base.endswith(a) and len(base) > len(a):
+            base = base[: -len(a)] + b
+            break
+    return base, tone
+
+
+def words(t):
+    t = unicodedata.normalize("NFC", t.lower())
+    t = re.sub(r"(\d+)", lambda m: " " + m.group() + " ", t)
+    return re.sub(r"[^\w\s]", " ", t).split()
+
+
+def diff(want, heard):
+    """Các tiếng bị đọc lệch: [(viết, nghe)]."""
+    import difflib
+
+    a, b = words(want), words(heard)
+    sa, sb = [syllable(x) for x in a], [syllable(x) for x in b]
+    sm = difflib.SequenceMatcher(a=sa, b=sb, autojunk=False)
+    return [(" ".join(a[i1:i2]), " ".join(b[j1:j2])) for op, i1, i2, j1, j2 in sm.get_opcodes() if op != "equal"]
+
+
+class Ear:
+    def __init__(self):
+        import torch
+        from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
+
+        self.torch = torch
+        self.proc = Wav2Vec2Processor.from_pretrained(MODEL)
+        self.model = Wav2Vec2ForCTC.from_pretrained(MODEL).eval()
+
+    def hear(self, f):
+        import numpy as np
+
+        raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(f), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
+        a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+        with self.torch.no_grad():
+            ids = self.model(self.proc(a, sampling_rate=16000, return_tensors="pt").input_values).logits.argmax(-1)
+        return self.proc.batch_decode(ids)[0]
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(prog="render/doc_chuan.py")
+    p.add_argument("json")
+    p.add_argument("--takes", type=int, default=4)
+    p.add_argument("--voice", default=V.os.environ.get("VBEE_VOICE", V.DEFAULT_VOICE))
+    p.add_argument("--speed", type=float, default=float(V.os.environ.get("VBEE_SPEED", V.DEFAULT_SPEED)))
+    a = p.parse_args(argv)
+    data = json.loads(Path(a.json).read_text(encoding="utf-8"))
+    voice = V.resolve_voice(a.voice)
+    cache = V.PUBLIC / "voice" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    ear = Ear()
+    bad = 0
+    for i, (line, _sub) in enumerate(V.script(data)):
+        for x in V._sentences(line):
+            key = hashlib.md5(f"{x}|{voice}|{a.speed}".encode()).hexdigest()[:16]
+            f, mark = cache / f"{key}.mp3", cache / f"{key}.chuan.json"
+            if mark.exists():
+                best = json.loads(mark.read_text(encoding="utf-8"))
+            else:
+                best = None
+                for k in range(a.takes):
+                    t = cache / f"{key}.take{k}.mp3"
+                    if not t.exists():
+                        if k == 0 and f.exists():
+                            shutil.copy(f, t)
+                        else:
+                            V.tts(x, voice, t, a.speed)
+                    heard = ear.hear(t)
+                    d = diff(x, heard)
+                    if best is None or len(d) < len(best["diff"]):
+                        best = {"take": k, "heard": heard, "diff": d}
+                    if not d:
+                        break
+                shutil.copy(cache / f"{key}.take{best['take']}.mp3", f)
+                mark.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
+            status = "ĐÚNG" if not best["diff"] else "CÒN SAI"
+            bad += bool(best["diff"])
+            print(f"[{i}] {status} (bản {best['take'] + 1}) {x}")
+            if best["diff"]:
+                print(f"      máy nghe: {best['heard']}")
+                for w, h in best["diff"]:
+                    print(f"      viết '{w}' -> đọc '{h}'")
+    print("Mọi câu đọc đúng từng tiếng." if not bad else f"{bad} câu còn tiếng đọc lệch: đổi từ rồi chạy lại.")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

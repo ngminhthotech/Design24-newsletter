@@ -13,6 +13,10 @@ Ví dụ:
 Trong kịch bản, mọi chuỗi bắt đầu bằng "photo:" (ví dụ "photo:latte coffee" hoặc "photo:latte coffee#2" để lấy ảnh thứ 3)
 được thay bằng đường dẫn file ảnh đã tải. "stock:<từ khóa>" lấy ảnh kiểu stock CC0 (rawpixel) như trước,
 hợp với ảnh sản phẩm nền trơn đặt trong mẫu thiết kế.
+
+Ảnh đúng chủ đề hơn thì lấy thẳng từ Wikimedia Commons theo tên file: "commons:<Tên file.jpg>".
+Xem lưới ảnh của một thể loại Commons để chọn: python3 -m autopost.photos commons "Shops in Hanoi" [trang]
+(in tên file kèm số #n; ảnh lưới lưu ở /tmp/xem-anh/commons_<thể loại>_<trang>.jpg).
 """
 
 import hashlib
@@ -26,7 +30,7 @@ import requests
 API = "https://api.openverse.org/v1/images/"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "video" / "public" / "photos"
-UA = {"User-Agent": "Design24AutoPost/1.0 (+https://design24.vn)"}
+UA = {"User-Agent": "Design24AutoPost/1.0 (+https://design24.vn; video minh hoa)"}
 
 
 def _get(params):
@@ -88,8 +92,130 @@ def _log(url):
             f.write(f"{TAG}\t{url}\n")
 
 
+COMMONS = "https://commons.wikimedia.org/w/api.php"
+OK_LICENSES = ("cc0", "pdm", "by", "by-sa")
+
+
+def _commons(params):
+    import time
+
+    for i in range(6):
+        r = requests.get(COMMONS, params={"format": "json", **params}, headers=UA, timeout=60)
+        if r.ok and r.headers.get("content-type", "").startswith("application/json"):
+            return r.json()
+        time.sleep(15 * (i + 1))
+    r.raise_for_status()
+
+
+def _commons_license(ext):
+    import re
+
+    short = (ext.get("LicenseShortName", {}).get("value") or "").lower()
+    if "public domain" in short or short.startswith("pd"):
+        return "pdm", ""
+    if "cc0" in short:
+        return "cc0", ""
+    m = re.match(r"cc[ -](by(?:-sa)?)[ -]?([\d.]+)?", short)
+    if m:
+        return m.group(1), m.group(2) or ""
+    return None, ""
+
+
+def commons_info(titles, width=1280):
+    """Thông tin ảnh Commons: url (đã thu nhỏ), kích thước, giấy phép, tác giả."""
+    import re
+
+    d = _commons({"action": "query", "titles": "|".join(titles), "prop": "imageinfo", "iiprop": "url|size|extmetadata", "iiurlwidth": width})
+    out = {}
+    for pg in d["query"]["pages"].values():
+        ii = (pg.get("imageinfo") or [{}])[0]
+        if not ii:
+            continue
+        ext = ii.get("extmetadata", {})
+        lic, ver = _commons_license(ext)
+        who = re.sub(r"<[^>]+>", "", ext.get("Artist", {}).get("value") or "").strip()
+        out[pg["title"]] = {"url": (ii.get("thumburl") or ii.get("url")).split("?")[0], "thumb": ii.get("thumburl"), "w": ii.get("width"), "h": ii.get("height"),
+                            "license": lic, "license_version": ver, "creator": who, "page": ii.get("descriptionurl")}
+    return out
+
+
+def fetch_commons(name):
+    title = name if name.startswith("File:") else "File:" + name
+    key = hashlib.md5((title + "|commons|v1").encode()).hexdigest()[:10]
+    OUT.mkdir(parents=True, exist_ok=True)
+    meta_path = OUT / f"{key}.json"
+    if meta_path.exists():
+        return f"photos/{key}.jpg", json.loads(meta_path.read_text(encoding="utf-8"))
+    info = commons_info([title]).get(title)
+    if info and "/thumb/" not in (info["url"] or ""):
+        # Ảnh gốc nhỏ hơn 1280 px: Commons chặn tải ảnh gốc hàng loạt, lấy bản thu nhỏ cỡ chuẩn 960 px
+        head, _, name = info["url"].rpartition("/")
+        info["url"] = f"{head.replace('/commons/', '/commons/thumb/', 1)}/{name}/960px-{name}"
+    if not info:
+        raise SystemExit(f"Không thấy ảnh Commons '{title}'")
+    if info["license"] not in OK_LICENSES:
+        raise SystemExit(f"Ảnh '{title}' có giấy phép không dùng được: {info['license']}")
+    import subprocess
+
+    import time
+
+    raw = OUT / f"{key}.src"
+    for i in range(6):
+        r = requests.get(info["url"], headers=UA, timeout=60)
+        if r.ok and r.headers.get("content-type", "").startswith("image/"):
+            break
+        time.sleep(15 * (i + 1))
+    r.raise_for_status()
+    raw.write_bytes(r.content)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-vf", "scale='if(gt(iw,ih),1600,-2)':'if(gt(iw,ih),-2,1600)'", "-q:v", "3", str(OUT / f"{key}.jpg")], check=True)
+    raw.unlink()
+    dims = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(OUT / f"{key}.jpg")], capture_output=True, text=True).stdout.strip().split(",")
+    meta = {"query": title, "title": title[5:], "creator": info["creator"], "source": "wikimedia", "license": info["license"], "url": info["page"], "w": int(dims[0]), "h": int(dims[1])}
+    meta_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+    return f"photos/{key}.jpg", meta
+
+
+def commons_sheet(category, page=0, out_dir="/tmp/xem-anh"):
+    """Lưới 12 ảnh (giấy phép dùng được) của một thể loại Commons, in tên file kèm số."""
+    import subprocess
+    import tempfile
+
+    files, cont = [], {}
+    while True:
+        d = _commons({"action": "query", "list": "categorymembers", "cmtitle": "Category:" + category, "cmtype": "file", "cmlimit": 200, **cont})
+        files += [m["title"] for m in d["query"]["categorymembers"] if m["title"].lower().endswith((".jpg", ".jpeg"))]
+        if "continue" not in d or len(files) >= 400:
+            break
+        cont = d["continue"]
+    chunk = files[page * 12:(page + 1) * 12]
+    info = {}
+    for i in range(0, len(chunk), 12):
+        info.update(commons_info(chunk[i:i + 12], width=400))
+    tmp = Path(tempfile.mkdtemp())
+    n = 0
+    for i, t in enumerate(chunk):
+        it = info.get(t, {})
+        ok = it.get("license") in OK_LICENSES
+        print(f"#{i} {'' if ok else '(giấy phép không dùng được) '}{t[5:]}  [{it.get('w')}x{it.get('h')}]")
+        try:
+            raw = tmp / f"{i}.src"
+            raw.write_bytes(requests.get(it["thumb"], headers=UA, timeout=30).content)
+            vf = f"scale=400:300:force_original_aspect_ratio=decrease,pad=400:300:(ow-iw)/2:(oh-ih)/2:white,drawbox=x=0:y=0:w=70:h=44:color={'black' if ok else 'red'}@0.8:t=fill,drawtext=text='#{i}':x=10:y=8:fontsize=30:fontcolor=white"
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-vf", vf, str(tmp / f"f{n:02d}.png")], check=True)
+        except Exception:
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=400x300", "-frames:v", "1", str(tmp / f"f{n:02d}.png")])
+        n += 1
+    Path(out_dir).mkdir(parents=True, exist_ok=True)
+    out = Path(out_dir) / f"commons_{category.replace(' ', '_')[:50]}_{page}.jpg"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tmp / "f%02d.png"), "-vf", "tile=4x3:padding=6:color=white", "-frames:v", "1", str(out)], check=True)
+    print(f"{len(files)} ảnh trong thể loại; lưới: {out}")
+    return out
+
+
 def fetch(spec):
     """'latte coffee#2' -> (đường dẫn trong public, thông tin nguồn)."""
+    if spec.startswith("commons:"):
+        return fetch_commons(spec[8:])
     stock = spec.startswith("stock:")
     query, _, idx = spec.split(":", 1)[1].partition("#") if stock else spec.partition("#")
     idx = int(idx or 0)
@@ -132,7 +258,7 @@ def credit_line(meta):
 
 
 def resolve(obj, credits, info=None):
-    if isinstance(obj, str) and obj.startswith(("photo:", "stock:")):
+    if isinstance(obj, str) and obj.startswith(("photo:", "stock:", "commons:")):
         path, meta = fetch(obj[6:] if obj.startswith("photo:") else obj)
         credits.append(meta)
         if info is not None:
@@ -189,6 +315,8 @@ if __name__ == "__main__":
     if len(sys.argv) >= 3 and sys.argv[1] == "xem":
         for q in sys.argv[2:]:
             print(contact_sheet(q))
+    elif len(sys.argv) >= 3 and sys.argv[1] == "commons":
+        commons_sheet(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     elif len(sys.argv) >= 3 and sys.argv[1] == "resolve":
         d = resolve_file(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
         print(json.dumps(d.get("credits", []), ensure_ascii=False, indent=1))
