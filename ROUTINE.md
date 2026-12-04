@@ -112,6 +112,22 @@ Kiểm tra hình trước khi hẹn giờ: dựng bằng `--dry-run`, rồi cắ
 
 Mẫu cũ (Artboard, `examples/artboard-*.json`) vẫn chạy được nhưng không dùng cho bài mới.
 
+### 2.5 Câu tóm tắt cho đoạn avatar (bắt buộc)
+
+Cuối mỗi video, trước outro "Bản tin Design24", có một đoạn avatar AI đọc 2 câu: tóm tắt ý chính, rồi kêu gọi theo dõi kênh. Thêm vào gốc `video.json`:
+
+```json
+"avatar": {"recap": "Một tấm ảnh sản phẩm đẹp có thể bị phá hỏng chỉ vì đặt chữ sai chỗ. Đừng bao giờ để chữ đè lên sản phẩm. Phủ một lớp tối mờ, căn chữ thẳng một mép, và mạnh tay bỏ bớt sticker thừa. Khi ảnh có chỗ thở, khách sẽ nhìn đúng vào sản phẩm và giá tiền, và đó mới là lúc họ muốn mua."}
+```
+
+- `recap` 250 đến 300 ký tự, 3 đến 4 câu (cả đoạn avatar khoảng 20 giây), chốt lại vấn đề của bài một cách truyền cảm: nói thẳng cái giá của việc làm sai rồi điều cần làm, như đang nói với một người bạn. Không mở đầu bằng "Tóm lại" hay câu sáo rỗng (người dùng yêu cầu ngày 04/12/2026).
+- Câu kêu gọi theo dõi phải dứt khoát, thúc người xem bấm theo dõi ngay.
+- Câu kêu gọi theo dõi có sẵn (`render/avatar.py`, đổi bằng `avatar.cta` nếu cần).
+- Xem trước lời đọc và thời lượng: `python3 render/avatar.py script <thư mục bài>`. Tạo giọng Vbee: `python3 render/avatar.py voice <thư mục bài>` (ra `avatar-giong.mp3`).
+- Video Topview tải về (`avatar-topview-goc.mp4`) vẽ lại chữ trong ảnh nên chữ bị méo. Luôn chạy `python3 render/lower_third.py <ảnh avatar gốc> avatar-topview-goc.mp4 avatar.mp4`: che vùng băng chữ rồi cho tên, từng dòng, từng logo cắt từ ảnh gốc bật lên lần lượt.
+- Có `avatar.mp4` thì cảnh `cta` cuối bị bỏ khi dựng (avatar đã kêu gọi theo dõi).
+- Khi có `avatar.mp4` (avatar Topview nhép môi theo `avatar-giong.mp3`) cạnh `video.json`, `render/video.sh` tự chèn trước outro. Không có file đó thì video dựng như cũ. Không tự gọi Topview: tốn credit, phải hỏi người dùng.
+
 ## 3. Chú thích
 
 Theo `examples/bai-mau-kienthuc/`: `caption-facebook.txt` (tóm tắt ý, nguồn, lời mời theo dõi, design24.vn, 8 đến 12 hashtag), `caption-tiktok.txt` (1 đến 2 câu, 5 đến 6 hashtag), `youtube-tieude.txt` (dưới 100 ký tự, có #Shorts), `youtube-mota.txt`.

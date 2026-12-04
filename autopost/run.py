@@ -114,7 +114,13 @@ def main(argv=None):
         # Ảnh minh họa: ghi nhật ký ảnh đã dùng cạnh thư mục bài để các video sau không lặp ảnh
         os.environ.setdefault("PHOTO_LOG", str(folder.parent.parent / "anh-da-dung.tsv"))
         os.environ["PHOTO_TAG"] = folder.name
-        args = [ROOT / "render" / "video.sh", folder / "video.json", video] + ([] if a.no_voice else ["--voice"])
+        # Có đoạn avatar AI (avatar.mp4) thì bỏ cảnh "cta" cuối, vì avatar đã kêu gọi theo dõi (người dùng yêu cầu 04/12/2026)
+        src = folder / "video.json"
+        if (folder / "avatar.mp4").exists() and spec.get("scenes") and spec["scenes"][-1].get("type") == "cta":
+            spec = {**spec, "scenes": spec["scenes"][:-1]}
+            src = folder / ".video-render.json"
+            src.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+        args = [ROOT / "render" / "video.sh", src, video] + ([] if a.no_voice else ["--voice"])
         sh(*args)
     files = {"fb": folder / "video-fb-yt.mp4", "tt": folder / "video-tiktok.mp4"}
     compress(video, files["fb"], "28", "1.0M")
