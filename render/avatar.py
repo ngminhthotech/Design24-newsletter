@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import voice as vb  # noqa: E402
 
-CTA = "Bấm theo dõi Design24 ngay bây giờ, mỗi ngày một mẹo, tay nghề thiết kế lên hẳn một bậc!"
+CTA = "Muốn thiết kế đẹp hơn? Theo dõi Design24 ngay để học hỏi nhiều kiến thức thú vị mỗi ngày!"  # người dùng chốt 04/12/2026
 CHARS_PER_SEC = 17.5          # tốc độ đọc đo được của giọng Hoài Anh bản quảng cáo (04/12/2026)
 TOPVIEW_PER_SEC = 0.1         # Avatar 4: khoảng 1,2 credit cho 12 giây (ước tính của Topview ngày 04/12/2026)
 MAX_SECONDS = 14
