@@ -112,6 +112,19 @@ Kiểm tra hình trước khi hẹn giờ: dựng bằng `--dry-run`, rồi cắ
 
 Mẫu cũ (Artboard, `examples/artboard-*.json`) vẫn chạy được nhưng không dùng cho bài mới.
 
+### 2.5 Câu tóm tắt cho đoạn avatar (bắt buộc)
+
+Cuối mỗi video, trước outro "Bản tin Design24", có một đoạn avatar AI đọc 2 câu: tóm tắt ý chính, rồi kêu gọi theo dõi kênh. Thêm vào gốc `video.json`:
+
+```json
+"avatar": {"recap": "Tóm lại, câu dài thì dùng chữ thường cho dễ đọc. Chỉ viết hoa khi chữ thật ngắn, dưới 5 chữ."}
+```
+
+- `recap` bắt đầu bằng "Tóm lại,", 80 đến 120 ký tự, nói được ý chính cho người chưa xem cả video, giọng nói chuyện tự nhiên.
+- Câu kêu gọi theo dõi có sẵn (`render/avatar.py`, đổi bằng `avatar.cta` nếu cần).
+- Xem trước lời đọc và thời lượng: `python3 render/avatar.py script <thư mục bài>`. Tạo giọng Vbee: `python3 render/avatar.py voice <thư mục bài>` (ra `avatar-giong.mp3`).
+- Khi có `avatar.mp4` (avatar Topview nhép môi theo `avatar-giong.mp3`) cạnh `video.json`, `render/video.sh` tự chèn trước outro. Không có file đó thì video dựng như cũ. Không tự gọi Topview: tốn credit, phải hỏi người dùng.
+
 ## 3. Chú thích
 
 Theo `examples/bai-mau-kienthuc/`: `caption-facebook.txt` (tóm tắt ý, nguồn, lời mời theo dõi, design24.vn, 8 đến 12 hashtag), `caption-tiktok.txt` (1 đến 2 câu, 5 đến 6 hashtag), `youtube-tieude.txt` (dưới 100 ký tự, có #Shorts), `youtube-mota.txt`.

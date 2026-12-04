@@ -4,7 +4,7 @@
 #   --voice: thêm giọng đọc Vbee (cần khóa Vbee trong môi trường, xem render/voice.py).
 #   Không có --voice: phụ đề chạy theo tốc độ đọc ước lượng, chỉ có nhạc nền.
 set -euo pipefail
-json="$(realpath "$1")"; out="$(realpath -m "$2")"; voice="${3:-}"
+json="$(realpath "$1")"; postdir="$(dirname "$json")"; out="$(realpath -m "$2")"; voice="${3:-}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 mkdir -p "$(dirname "$out")"
 cd "$root/video"
@@ -23,19 +23,27 @@ if [ "$voice" = "--voice" ]; then
   json="$tmp/props.json"
 fi
 npx remotion render "$comp" "$tmp/raw.mp4" --props="$json" --codec=h264 --crf=20 --log=error
+# Đoạn avatar AI (tóm tắt + kêu gọi theo dõi, xem render/avatar.py): file avatar.mp4 cạnh video.json, chạy trước outro.
 # Outro thương hiệu "Bản tin Design24" (assets/outro-d24.mp4) nối vào cuối mọi video.
-# Clip gốc 720x1080: phóng cho phủ kín khung dọc rồi cắt giữa (nền tím đồng màu nên không mất gì), đổi về 30 khung/giây.
-# Bỏ outro: NO_OUTRO=1 render/video.sh ...
-outro="$root/assets/outro-d24.mp4"
-if [ -f "$outro" ] && [ -z "${NO_OUTRO:-}" ]; then
+# Clip ngoài được phóng cho phủ kín khung rồi cắt giữa, đổi về cùng số khung/giây.
+# Bỏ đoạn avatar: NO_AVATAR=1; bỏ outro: NO_OUTRO=1 render/video.sh ...
+outro="$root/assets/outro-d24.mp4"; avatar="${AVATAR_CLIP:-$postdir/avatar.mp4}"
+clips=()
+if [ -f "$avatar" ] && [ -z "${NO_AVATAR:-}" ]; then clips+=("$avatar"); fi
+if [ -f "$outro" ] && [ -z "${NO_OUTRO:-}" ]; then clips+=("$outro"); fi
+if [ ${#clips[@]} -gt 0 ]; then
   probe() { ffprobe -v error -select_streams v:0 -show_entries "stream=$1" -of default=nw=1:nk=1 "$tmp/raw.mp4"; }
   W="$(probe width)"; H="$(probe height)"; fps="$(probe r_frame_rate)"
-  ffmpeg -y -loglevel error -i "$tmp/raw.mp4" -i "$outro" -filter_complex "\
-[0:v]fps=$fps,setsar=1,format=yuv420p[mv];\
-[1:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,fps=$fps,setsar=1,format=yuv420p[ov];\
-[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[ma];\
-[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[oa];\
-[mv][ma][ov][oa]concat=n=2:v=1:a=1[v][a0];[a0]loudnorm=I=-14:TP=-1.5:LRA=11[a]" \
+  inputs=(-i "$tmp/raw.mp4"); f="[0:v]fps=$fps,setsar=1,format=yuv420p[v0];[0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a0];"
+  cat="[v0][a0]"; i=1
+  for c in "${clips[@]}"; do
+    inputs+=(-i "$c")
+    f+="[$i:v]scale=$W:$H:force_original_aspect_ratio=increase,crop=$W:$H,fps=$fps,setsar=1,format=yuv420p[v$i];"
+    f+="[$i:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a$i];"
+    cat+="[v$i][a$i]"; i=$((i+1))
+  done
+  f+="${cat}concat=n=$i:v=1:a=1[v][ac];[ac]loudnorm=I=-14:TP=-1.5:LRA=11[a]"
+  ffmpeg -y -loglevel error "${inputs[@]}" -filter_complex "$f" \
     -map "[v]" -map "[a]" -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p -c:a aac -b:a 192k -ar 48000 -movflags +faststart "$out"
 else
   ffmpeg -y -loglevel error -i "$tmp/raw.mp4" -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -movflags +faststart "$out"
