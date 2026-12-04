@@ -117,10 +117,10 @@ Mẫu cũ (Artboard, `examples/artboard-*.json`) vẫn chạy được nhưng kh
 Cuối mỗi video, trước outro "Bản tin Design24", có một đoạn avatar AI đọc 2 câu: tóm tắt ý chính, rồi kêu gọi theo dõi kênh. Thêm vào gốc `video.json`:
 
 ```json
-"avatar": {"recap": "Ảnh đẹp mấy mà chữ đè lên sản phẩm là hỏng cả bài. Phủ một lớp tối, căn thẳng một mép, bỏ sticker thừa, khách sẽ nhìn đúng chỗ."}
+"avatar": {"recap": "Một tấm ảnh sản phẩm đẹp có thể bị phá hỏng chỉ vì đặt chữ sai chỗ. Đừng bao giờ để chữ đè lên sản phẩm. Phủ một lớp tối mờ, căn chữ thẳng một mép, và mạnh tay bỏ bớt sticker thừa. Khi ảnh có chỗ thở, khách sẽ nhìn đúng vào sản phẩm và giá tiền, và đó mới là lúc họ muốn mua."}
 ```
 
-- `recap` 80 đến 130 ký tự, chốt lại vấn đề của bài một cách truyền cảm: nói thẳng cái giá của việc làm sai rồi điều cần làm, như đang nói với một người bạn. Không mở đầu bằng "Tóm lại" hay câu sáo rỗng (người dùng yêu cầu ngày 04/12/2026).
+- `recap` 250 đến 300 ký tự, 3 đến 4 câu (cả đoạn avatar khoảng 20 giây), chốt lại vấn đề của bài một cách truyền cảm: nói thẳng cái giá của việc làm sai rồi điều cần làm, như đang nói với một người bạn. Không mở đầu bằng "Tóm lại" hay câu sáo rỗng (người dùng yêu cầu ngày 04/12/2026).
 - Câu kêu gọi theo dõi phải dứt khoát, thúc người xem bấm theo dõi ngay.
 - Câu kêu gọi theo dõi có sẵn (`render/avatar.py`, đổi bằng `avatar.cta` nếu cần).
 - Xem trước lời đọc và thời lượng: `python3 render/avatar.py script <thư mục bài>`. Tạo giọng Vbee: `python3 render/avatar.py voice <thư mục bài>` (ra `avatar-giong.mp3`).

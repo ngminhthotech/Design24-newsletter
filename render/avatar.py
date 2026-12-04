@@ -14,6 +14,7 @@ kết quả tải về đặt thành <thư mục bài>/avatar.mp4, render/video.
 
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,7 +24,7 @@ import voice as vb  # noqa: E402
 CTA = "Muốn thiết kế đẹp hơn? Theo dõi Design24 ngay để học hỏi nhiều kiến thức thú vị mỗi ngày!"  # người dùng chốt 04/12/2026
 CHARS_PER_SEC = 17.5          # tốc độ đọc đo được của giọng Hoài Anh bản quảng cáo (04/12/2026)
 TOPVIEW_PER_SEC = 0.1         # Avatar 4: khoảng 1,2 credit cho 12 giây (ước tính của Topview ngày 04/12/2026)
-MAX_SECONDS = 14
+MAX_SECONDS = 24              # người dùng muốn khoảng 20 giây (04/12/2026)
 PREFIX = re.compile(r"^(trước khi đăng,?\s*(nhớ|soát[^:]*)?|soát trước khi đăng|nhớ nhé|ghi nhớ)\s*:?\s*", re.I)
 
 
@@ -64,11 +65,45 @@ def report(folder):
     return spec, recap, cta
 
 
+def chunks(text, limit=vb.MAX_CHARS):
+    """Vbee nhận tối đa 300 ký tự mỗi lần: cắt theo câu."""
+    out, cur = [], ""
+    for sent in re.split(r"(?<=[.!?])\s+", text):
+        if cur and len(cur) + 1 + len(sent) > limit:
+            out.append(cur)
+            cur = sent
+        else:
+            cur = f"{cur} {sent}".strip()
+    return out + [cur] if cur else out
+
+
+def concat(files, out):
+    """Nối các đoạn giọng, nghỉ 0,25 giây giữa hai đoạn."""
+    if len(files) == 1:
+        files[0].replace(out)
+        return
+    args, f = [], ""
+    for i, p in enumerate(files):
+        args += ["-i", str(p)]
+        f += f"[{i}:a]aresample=48000,aformat=channel_layouts=mono,apad=pad_dur={0.25 if i < len(files) - 1 else 0}[a{i}];"
+    f += "".join(f"[a{i}]" for i in range(len(files))) + f"concat=n={len(files)}:v=0:a=1[a]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args, "-filter_complex", f, "-map", "[a]",
+                    "-c:a", "libmp3lame", "-b:a", "128k", str(out)], check=True)
+
+
 def make_voice(folder):
     spec, recap, cta = report(folder)
     code = vb.resolve_voice(vb.DEFAULT_VOICE)
     out = folder / "avatar-giong.mp3"
-    vb.tts(f"{spoken(recap)} {spoken(cta)}", code, out, float(vb.DEFAULT_SPEED))
+    parts = chunks(f"{spoken(recap)} {spoken(cta)}")
+    files = []
+    for i, part in enumerate(parts):
+        f = folder / f".avatar-{i}.mp3"
+        vb.tts(part, code, f, float(vb.DEFAULT_SPEED))
+        files.append(f)
+    concat(files, out)
+    for f in files:
+        f.unlink()
     d = vb.duration(out)
     (folder / "avatar-loi.txt").write_text(f"{recap}\n{cta}\n", encoding="utf-8")
     print(f"  Giọng: {out} ({d:.1f} giây, Topview Avatar 4 khoảng {d * TOPVIEW_PER_SEC:.2f} credit)")
