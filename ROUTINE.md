@@ -36,6 +36,7 @@ Người xem là người mới học thiết kế, sinh viên, chủ shop nhỏ
   - con số hứa hẹn ("3 lỗi khiến slide trông nghiệp dư").
 - **Mở một vòng tò mò và chỉ đóng nó ở gần cuối** (hứa "lỗi thứ 3 ít ai để ý", "đáp án ở cuối video").
 - **Đổi hình ảnh mỗi 3 đến 5 giây**: đổi loại cảnh, nền, cỡ khung, hoặc có chuyển động mới (khoanh, phóng to, sửa). Không để một khung hình đứng yên quá một câu.
+- **Ưu tiên ảnh chụp ngoài đời thật** (người dùng yêu cầu ngày 04/12/2026): biển hiệu, menu quán, tủ kính cửa hàng, poster dán tường, bao bì sản phẩm thật. Người xem tin một mẹo hơn khi thấy nó ở ngoài đời. Mỗi video có ít nhất 2 cảnh ảnh thực tế (`real` hoặc `collage`, mục 2.4), đặt xen giữa các cảnh mẫu thiết kế, không dồn một chỗ.
 - **Ví dụ gần gũi với đời sống Việt Nam**: menu quán, bài đăng bán hàng Facebook/Shopee, poster sự kiện ở trường, slide thuyết trình, danh thiếp, ảnh bìa YouTube. Tự viết chữ trên mẫu (tên quán, sản phẩm, giá bằng đồng) cho khớp câu chuyện của bài, không dùng chữ mặc định.
 - **Lời đọc như nói chuyện**: câu ngắn, xưng "bạn", một ý mỗi cảnh, có con số cụ thể, tránh giọng sách giáo khoa và câu thừa.
 - **Kết bằng một điều làm được ngay** rồi mới kêu gọi. Đổi cách kêu gọi giữa các bài: lưu lại, bình luận chọn A hay B, gửi cho bạn đang học thiết kế, theo dõi Design24.
@@ -47,6 +48,7 @@ Chọn dạng hợp chủ đề nhất, và khác dạng của bài đăng ngay 
 | Dạng | Cách kể | Cảnh hay dùng |
 | --- | --- | --- |
 | Sửa thiết kế thật | 1 mẫu xấu được sửa từng bước tới đẹp | `hook`, nhiều `show` nối nhau trên cùng mẫu, `gallery` |
+| Soi ngoài đời | Đi "dạo phố" xem biển hiệu, menu, bao bì thật làm đúng hay sai, rồi rút ra quy tắc | `real`, `collage`, `show`, `stat` |
 | Đố vui | 2 đến 3 vòng A hay B, giải thích sau mỗi vòng | `quiz`, `big`, `show` |
 | Hiểu lầm và sự thật | Nêu niềm tin sai, lật lại bằng ví dụ | `big`, `split`, `stat` |
 | Top lỗi | 3 lỗi, mỗi lỗi một cảnh sai/đúng, lỗi cuối bất ngờ nhất | `split`, `show`, `tips` |
@@ -58,13 +60,14 @@ Chọn dạng hợp chủ đề nhất, và khác dạng của bài đăng ngay 
 - 8 đến 12 cảnh, tổng 45 đến 70 giây; mỗi `say` 40 đến 100 ký tự.
 - Mỗi video dùng ít nhất 4 loại cảnh khác nhau; không loại nào quá 3 lần; 2 cảnh liền nhau không cùng loại và cùng nền.
 - Ít nhất 3 loại mẫu thiết kế (`kind`) khác nhau trong một video. Loại mẫu chính không trùng bài đăng trước.
-- Mỗi ảnh chỉ dùng 1 lần trong video (trừ trước/sau của cùng một mẫu). Ảnh tự động không lặp giữa các bài nhờ nhật ký `anh-da-dung.tsv`. Từ khóa ảnh viết bằng tiếng Anh, cụ thể, khớp nội dung ("bubble tea shop", "wedding invitation flowers"). Sau khi dựng, xem ảnh trong `video/public/photos/`: có logo hãng, chữ, hình mờ, tranh cổ hay nội dung không phù hợp thì đổi từ khóa hoặc thêm `#1`, `#2` để lấy ảnh khác.
+- Ít nhất 2 cảnh ảnh thực tế (`real`, `collage`). `autopost.run` kiểm tra luật này.
+- Mỗi ảnh chỉ dùng 1 lần trong video (trừ trước/sau của cùng một mẫu). Ảnh tự động không lặp giữa các bài nhờ nhật ký `anh-da-dung.tsv`. Từ khóa ảnh viết bằng tiếng Anh, cụ thể, tả cảnh có thật ("bubble tea shop", "cafe chalkboard menu", "shop sale poster window"). Kết quả tìm ảnh xếp khá lỏng, nên **trước khi viết `#n`, xem lưới ảnh**: `python3 -m autopost.photos xem "<từ khóa 1>" "<từ khóa 2>"` in ra đường dẫn ảnh lưới đánh số `#0` đến `#7`; mở ảnh lưới, chọn ảnh hợp nội dung rồi ghi `photo:<từ khóa>#<số>`. Bỏ ảnh hở hang, bạo lực, ảnh mờ, ảnh có người nổi tiếng hoặc logo hãng lớn chiếm trọn khung. Sau khi dựng vẫn xem lại `video/public/photos/`.
 - Đổi bảng màu mẫu (`pal`) theo câu chuyện của bài, không giữ màu mặc định mãi.
 - Không bắt đầu 2 bài liền nhau bằng cùng một loại cảnh. Loại mẫu chính không trùng bài trước. Thứ tự cảnh không giống bài trước quá nửa.
 
 ### 2.3b Phong cách hình ảnh (tự động, không cần làm tay)
 
-Người dùng đã phàn nàn video "đơn điệu, một màu". Vì vậy mỗi video có một **phong cách** riêng: bảng màu nền, màu nhấn, phông tiêu đề, họa tiết nền, hình trang trí, kiểu phụ đề, bố cục cảnh mở đầu, khung đặt mẫu và bộ chuyển cảnh. Có 10 phong cách trong `video/src/studio/looks.ts`: `dem-xanh`, `cam-dat`, `pastel-keo`, `bao-do`, `rung-reu`, `neon-dem`, `hoang-hon`, `toi-gian`, `chanh-vang`, `bien-xanh`.
+Người dùng đã phàn nàn video "đơn điệu, một màu". Vì vậy mỗi video có một **phong cách** riêng: bảng màu nền, màu nhấn, phông tiêu đề, họa tiết nền, hình trang trí, kiểu phụ đề, bố cục cảnh mở đầu, khung đặt mẫu và bộ chuyển cảnh. Có 10 phong cách tươi sáng trong khối `LOOKS` của `video/src/studio/looks.ts`: `nang-vang`, `bien-he`, `dua-hau`, `chanh-bac-ha`, `cam-tuoi`, `tim-mong-mo`, `pastel-keo`, `hoang-hon`, `chanh-vang`, `bien-xanh`. Các phong cách tông tối cũ (`dem-xanh`, `cam-dat`, `bao-do`, `rung-reu`, `neon-dem`, `toi-gian`) nằm trong `RETIRED_LOOKS`: không dùng cho bài mới (người dùng muốn màu tươi sáng), chỉ giữ để dựng lại bài cũ.
 
 - `autopost.run` **tự chọn** phong cách khác 5 bài gần nhất và ghi vào trường `look` của `video.json`. Không cần đặt `look`; nếu đặt mà trùng 5 bài gần nhất thì nó tự đổi. Muốn ép một phong cách: `--look <tên>`.
 - Trường `bg` của cảnh (`dark`, `ink`, `blue`, `paper`) là **vai trò nền**, màu thật lấy theo phong cách (ví dụ `blue` ở phong cách `chanh-vang` là nền vàng chanh). 2 cảnh liền nhau trùng nền thì mẫu tự đổi nền. Vẫn nên xen kẽ nền tối và sáng.
@@ -73,7 +76,7 @@ Người dùng đã phàn nàn video "đơn điệu, một màu". Vì vậy mỗ
 
 ### 2.4 Cú pháp
 
-Gốc JSON: `"template": "studio"`, `series` ("Mẹo thiết kế" hoặc "Chữ và thương hiệu"), `topic`, `date`, `sources`, `scenes`. Ảnh viết `"photo:<từ khóa tiếng Anh>"` (thêm `#n` để lấy ảnh thứ n), được tải tự động (ảnh CC0, Openverse). Trong chữ tiêu đề, `*từ khóa*` được đánh dấu bằng màu nhấn của phong cách. Mọi cảnh có `say` và có thể có `bg`: `dark`, `ink`, `blue`, `paper` (vai trò nền theo phong cách, xem 2.3b), `photo` (ảnh mờ, cần `photo`) hoặc mã màu. Trường gốc `look` do `autopost.run` tự điền.
+Gốc JSON: `"template": "studio"`, `series` ("Mẹo thiết kế" hoặc "Chữ và thương hiệu"), `topic`, `date`, `sources`, `scenes`. Ảnh viết `"photo:<từ khóa tiếng Anh>"` (thêm `#n` để lấy ảnh thứ n), được tải tự động qua Openverse: **ảnh chụp ngoài đời** từ Flickr, Wikimedia... giấy phép CC0, Public Domain, CC BY hoặc CC BY-SA (dùng thương mại được, ảnh CC BY tự hiện dòng "Ảnh: tác giả · nguồn · giấy phép" nhỏ ở góc ảnh, không được xóa). Muốn ảnh sản phẩm nền trơn kiểu stock (CC0, rawpixel) cho mẫu thiết kế thì viết `"stock:<từ khóa>"`. Cảnh `big`, `stat` có `photo` thì hiện ảnh in khung trắng rõ nét (không còn làm nền mờ); `tips` có `photo` thì ảnh nằm ở dải trên, danh sách trên nền sáng bên dưới. Trong chữ tiêu đề, `*từ khóa*` được đánh dấu bằng màu nhấn của phong cách. Mọi cảnh có `say` và có thể có `bg`: `dark`, `ink`, `blue`, `paper` (vai trò nền theo phong cách, xem 2.3b), `photo` (ảnh mờ, cần `photo`) hoặc mã màu. Trường gốc `look` do `autopost.run` tự điền.
 
 | type | Dùng khi | Trường |
 | --- | --- | --- |
@@ -86,6 +89,8 @@ Gốc JSON: `"template": "studio"`, `series` ("Mẹo thiết kế" hoặc "Chữ
 | `swatches` | Các cặp màu chữ/nền, tự tính tỷ lệ tương phản | `title`, `rows` [{`bg`,`ink`,`label`}], `min` |
 | `tips` | 2 đến 4 mẹo nhanh | `title`, `items` (mỗi ý dưới 40 ký tự), `photo` (nền mờ) |
 | `gallery` | Loạt mẫu đẹp cắt nhanh | `title`, `specs` (2 đến 4 mẫu) |
+| `real` | Ví dụ ngoài đời: 1 ảnh chụp thật to, khoanh và dán nhãn lên ảnh | `photo`, `kicker` (mặc định "Ngoài đời thực"), `title`, `notes` [{`text`, `x`, `y` (0..1 trên ảnh, bỏ trống thì thành nhãn dán dưới ảnh), `r` (cỡ vòng), `at`, `ok` (true xanh, false đỏ)}], `focus` {`x`,`y`,`z`} (phóng dần vào một điểm), `verdict` ("good"/"bad", dấu ✓/✗ lớn) |
+| `collage` | 2 đến 3 ảnh thật dán chồng như ảnh in, mỗi ảnh một nhãn | `kicker`, `title`, `items` [{`photo`, `label` (dưới 26 ký tự), `ok`}] |
 | `cta` | Kết | chỉ `say` |
 
 Mẫu thiết kế `spec`: `kind`, `photo`, `pal` {`bg`,`ink`,`sub`,`accent`,`accentInk`}, `text` (đổi chữ trên mẫu), và các núm.

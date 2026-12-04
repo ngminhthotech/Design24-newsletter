@@ -12,6 +12,8 @@ import { pushCut } from "@remotion/transitions/push-cut";
 import { loadFonts } from "../artboard/fonts";
 import { Big, Cta, Gallery, Hook, Quiz, type SceneProps, SeedContext, Show, Split, Stat, type StudioScene, Swatches, Tips } from "./scenes";
 import { getLook, headStyle, type Look, LookContext, type Role, type TransitionName } from "./looks";
+import { type PhotoInfo, PhotoInfoContext } from "./photo";
+import { Collage, Real } from "./real";
 
 // Mẫu "Studio": mỗi cảnh một bố cục, nền và mẫu thiết kế khác nhau (poster, bài đăng, app, web...),
 // ảnh thật CC0, chuyển cảnh nhanh (đẩy, quét, zoom, chớp), phụ đề vàng, logo Design24 góc trên.
@@ -28,6 +30,7 @@ export type StudioData = {
   look?: string; // phong cách (studio/looks.ts); autopost.run tự chọn, không trùng bài gần nhất
   scenes: StudioScene[];
   credits?: { title?: string; creator?: string; source?: string; url?: string }[];
+  photoInfo?: PhotoInfo; // kích thước + dòng ghi công từng ảnh (autopost/photos.py)
   voice?: { src: string; dur: number; text: string }[];
   music?: string;
 };
@@ -43,7 +46,7 @@ const lines = (d: StudioData) =>
     const v = d.voice?.[i];
     return v ? { text: v.text, dur: v.dur, src: v.src as string | undefined } : { text: s.say, dur: Math.max(2, s.say.length / CPS), src: undefined };
   });
-const MIN: Record<StudioScene["type"], number> = { hook: 70, show: 110, split: 100, quiz: 120, big: 75, swatches: 110, stat: 90, tips: 110, gallery: 90, cta: 110 };
+const MIN: Record<StudioScene["type"], number> = { hook: 70, show: 110, split: 100, quiz: 120, big: 75, swatches: 110, stat: 90, tips: 110, gallery: 90, cta: 110, real: 100, collage: 100 };
 const durations = (d: StudioData) => lines(d).map((l, i) => Math.max(MIN[d.scenes[i].type], DELAY + Math.ceil(l.dur * FPS) + T + 6));
 export const studioTotalFrames = (d: StudioData) => durations(d).reduce((a, x) => a + x, 0) - (d.scenes.length - 1) * T + 15;
 
@@ -173,6 +176,22 @@ const Caption: React.FC<{ text: string; dur: number; look: Look }> = ({ text, du
         </div>
       );
       break;
+    case "pop":
+      // Phụ đề karaoke: hộp trắng bo tròn, từ đang đọc bật lên trong ô màu nhấn
+      el = (
+        <div style={{ ...base, fontSize: 52, background: "#fff", color: look.inkLight, padding: "14px 26px 16px", borderRadius: 24, boxShadow: `0 8px 0 ${look.block}, 0 18px 36px rgba(0,0,0,.28)`, translate: `0px ${(1 - sp) * 24}px`, opacity: Math.min(1, sp * 2), maxWidth: 940 }}>
+          {words.map((w, i) => {
+            const on = i === said - 1;
+            return (
+              <React.Fragment key={i}>
+                <span style={{ display: "inline-block", padding: "0 8px", margin: "0 -4px", borderRadius: 12, background: on ? look.accent : "transparent", color: on ? look.accentInk : i < said ? look.inkLight : `${look.inkLight}99`, scale: on ? "1.08" : "1", rotate: on ? "-2deg" : "0deg" }}>{w}</span>
+                {i < words.length - 1 ? " " : ""}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      );
+      break;
     case "pill":
       el = <div style={{ ...base, background: "rgba(255,255,255,.96)", color: look.inkLight, padding: "14px 34px 16px", borderRadius: 999, boxShadow: "0 12px 30px rgba(0,0,0,.3)", translate: `0px ${(1 - sp) * 20}px`, opacity: Math.min(1, sp * 2), border: `4px solid ${look.accent}` }}>{cs[idx]}</div>;
       break;
@@ -200,6 +219,8 @@ const scene = (s: StudioScene, p: Omit<SceneProps<StudioScene>, "s">, topic: str
     case "tips": return <Tips {...p} s={s} />;
     case "gallery": return <Gallery {...p} s={s} />;
     case "cta": return <Cta {...p} s={s} topic={topic} />;
+    case "real": return <Real {...p} s={s} />;
+    case "collage": return <Collage {...p} s={s} />;
   }
 };
 
@@ -224,6 +245,7 @@ export const Studio: React.FC<StudioData> = (raw) => {
   const last = data.scenes.length - 1;
   return (
     <LookContext.Provider value={look}>
+    <PhotoInfoContext.Provider value={raw.photoInfo ?? {}}>
     <AbsoluteFill style={{ background: "#000" }}>
       <TransitionSeries>
         {data.scenes.map((s, i) => (
@@ -268,6 +290,7 @@ export const Studio: React.FC<StudioData> = (raw) => {
         </Sequence>
       ))}
     </AbsoluteFill>
+    </PhotoInfoContext.Provider>
     </LookContext.Provider>
   );
 };
