@@ -79,35 +79,39 @@ def build(src, size, lay):
     cover.putalpha(m)
 
     items = []  # (thời điểm, ảnh, (x, y))
+    glows = []  # (thời điểm, khung toạ độ video) viền phát sáng
 
     def add(t, box, img=None, fe=4):
         b = bx(box)
         piece = img if img is not None else big.crop(b)
         items.append((t, feather(piece, fe), (b[0], b[1])))
 
-    t = 0.15
+    t = 0.3
     add(t, lay["name"])
+    glows.append((t, bx(lay["name"])))
     b1, b1t = bx(lay["box1"]), lay["box1_text"]
     frame1 = blur_inside(big.crop(b1), [round(b1t[0] * sx) - b1[0], round(b1t[1] * sy) - b1[1],
                                          round(b1t[2] * sx) - b1[0], round(b1t[3] * sy) - b1[1]])
-    t += 0.45
+    t += 0.7
     add(t, lay["box1"], frame1)
-    t += 0.3
+    glows.append((t, b1))
+    t += 0.5
     for ln in lay["lines"]:
         add(t, ln, fe=3)
-        t += 0.22
+        t += 0.4
     b2, b2t = bx(lay["box2"]), lay["box2_text"]
     frame2 = blur_inside(big.crop(b2), [round(b2t[0] * sx) - b2[0], round(b2t[1] * sy) - b2[1],
                                          round(b2t[2] * sx) - b2[0], round(b2t[3] * sy) - b2[1]])
-    t += 0.15
+    t += 0.2
     add(t, lay["box2"], frame2)
-    t += 0.3
+    glows.append((t, b2))
+    t += 0.5
     lw, lh = lay["logo_size"]
     for cy in lay["logo_rows"]:
         for cx in lay["logo_cols"]:
             add(t, [cx - lw // 2, cy - lh // 2, cx + lw // 2, cy + lh // 2], fe=8)
-            t += 0.06
-    return cover, top, items, t + POP
+            t += 0.16
+    return cover, top, items, glows, t + POP
 
 
 def sparks(seed, n=12):
@@ -115,7 +119,37 @@ def sparks(seed, n=12):
     return [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.6, 1.3), rnd.uniform(3, 7)) for _ in range(n)]
 
 
-def frame(t, W, H, cover, top, items):
+GLOW = (120, 220, 255)
+
+
+def glow_layer(W, H, box, strength):
+    """Viền neon quanh khung: lớp mờ rộng + lớp sáng mảnh."""
+    x0, y0, x1, y1 = box
+    pad = 40
+    w, h = x1 - x0 + 2 * pad, y1 - y0 + 2 * pad
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for width, blur, a in ((24, 22, 1.0), (10, 8, 1.0), (4, 2, 1.0)):
+        m = Image.new("L", (w, h), 0)
+        ImageDraw.Draw(m).rounded_rectangle([pad, pad, w - pad, h - pad], radius=22, outline=255, width=width)
+        m = m.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: min(255, round(v * a * strength)))
+        out.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", (w, h), GLOW).split(), m)))
+    core = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(core).rounded_rectangle([pad, pad, w - pad, h - pad], radius=22, outline=255, width=2)
+    core = core.point(lambda v: round(v * min(1.0, strength)))
+    out.alpha_composite(Image.merge("RGBA", (*Image.new("RGB", (w, h), (235, 250, 255)).split(), core)))
+    return out, (x0 - pad, y0 - pad)
+
+
+def sweep(W, H, box, p):
+    """Vệt sáng chạy dọc viền trên khung sau khi bật."""
+    x0, y0, x1, y1 = box
+    cx = x0 + (x1 - x0) * p
+    out = Image.new("RGBA", (220, 60), (0, 0, 0, 0))
+    ImageDraw.Draw(out).ellipse([0, 22, 220, 38], fill=(255, 255, 255, 230))
+    return out.filter(ImageFilter.GaussianBlur(8)), (round(cx - 110), y0 - 30)
+
+
+def frame(t, W, H, cover, top, items, glows=()):
     canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     canvas.alpha_composite(cover, (0, top))
     fx = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -147,8 +181,43 @@ def frame(t, W, H, cover, top, items):
                 px, py = cx + math.cos(ang) * dist, cy + math.sin(ang) * dist * 0.7
                 rr = r * (1 - p) + 1
                 d.ellipse([px - rr, py - rr, px + rr, py + rr], fill=(255, 245, 200, al))
+    for k, (t0, box) in enumerate(glows):
+        p = t - t0
+        if p <= 0:
+            continue
+        # bùng sáng mạnh lúc bật, sau đó nhịp thở nhẹ
+        strength = 0.85 + 0.3 * math.sin(2 * math.pi * (t - t0) / 1.6 + k) + max(0.0, 1.2 * (1 - p / 0.6))
+        g, pos = glow_layer(W, H, box, strength)
+        canvas.alpha_composite(g, pos)
+        q = (p % 3.2) / 0.9  # vệt sáng chạy qua mỗi 3,2 giây
+        if q < 1:
+            sw, spos = sweep(W, H, box, q)
+            canvas.alpha_composite(sw, (max(0, min(W - sw.width, spos[0])), max(0, spos[1])))
     canvas.alpha_composite(fx)
     return canvas
+
+
+def ting_track(times, dur, path, sr=48000):
+    """Tiếng "ting" (chuông kim loại nhỏ) ở mỗi lần bật, cao dần theo thứ tự."""
+    import wave
+    import numpy as np
+    out = np.zeros(int(dur * sr) + sr)
+    for i, t in enumerate(times):
+        f0 = 1568 * 2 ** ((i % 8) / 12 * 2)  # G6 lên dần
+        n = int(0.9 * sr)
+        x = np.arange(n) / sr
+        env = np.exp(-x * 7) * np.minimum(1, x * 800)
+        tone = (np.sin(2 * np.pi * f0 * x) + 0.45 * np.sin(2 * np.pi * f0 * 2.76 * x) * np.exp(-x * 12)
+                + 0.25 * np.sin(2 * np.pi * f0 * 5.4 * x) * np.exp(-x * 20)) * env
+        s0 = int(t * sr)
+        out[s0:s0 + n] += tone * (0.32 if i < 9 else 0.2)
+    out = np.clip(out, -1, 1)
+    pcm = (out * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
 
 
 def main():
@@ -163,14 +232,19 @@ def main():
                             "-of", "csv=p=0", a.avatar], capture_output=True, text=True, check=True).stdout.strip()
     W, H = map(int, probe.split(",")[:2])
     src = Image.open(a.image).convert("RGB")
-    cover, top, items, end = build(src, (W, H), lay)
+    cover, top, items, glows, end = build(src, (W, H), lay)
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", a.avatar],
+                               capture_output=True, text=True, check=True).stdout)
     tmp = Path(tempfile.mkdtemp())
-    n = math.ceil(end * FPS) + 1
-    for i in range(n):
-        frame(i / FPS, W, H, cover, top, items).save(tmp / f"{i:04d}.png", compress_level=1)
+    n = math.ceil(dur * FPS) + 1
+    for i in range(n):  # chỉ vẽ phần dưới (băng chữ) để nhanh
+        frame(i / FPS, W, H, cover, top, items, glows).crop((0, top - 60, W, H)).save(tmp / f"{i:04d}.png", compress_level=1)
+    ting_track([it[0] for it in items], dur, tmp / "ting.wav")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a.avatar, "-framerate", str(FPS), "-i", str(tmp / "%04d.png"),
-                    "-filter_complex", f"[0:v]fps={FPS}[b];[b][1:v]overlay=eof_action=repeat:format=auto,format=yuv420p[v]",
-                    "-map", "[v]", "-map", "0:a", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-c:a", "copy",
+                    "-i", str(tmp / "ting.wav"),
+                    "-filter_complex", f"[0:v]fps={FPS}[b];[b][1:v]overlay=0:{top - 60}:eof_action=repeat:format=auto,format=yuv420p[v];"
+                    "[0:a]aresample=48000[va];[2:a]volume=0.55[ta];[va][ta]amix=inputs=2:duration=first:normalize=0[a]",
+                    "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-c:a", "aac", "-b:a", "192k",
                     "-shortest", a.out], check=True)
     shutil.rmtree(tmp)
     print(a.out)
