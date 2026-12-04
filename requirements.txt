@@ -1,2 +1,3 @@
 requests>=2.31
 numpy>=1.26
+faster-whisper>=1.0  # render/nghe_lai.py: nghe lại giọng đọc

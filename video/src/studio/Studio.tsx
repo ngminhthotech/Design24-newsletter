@@ -36,6 +36,7 @@ export type StudioData = {
   // Giọng đọc: một file cho cả cảnh (src), hoặc từng câu (parts, có khoảng nghỉ giữa câu, render/voice.py)
   voice?: { src?: string; dur: number; text: string; parts?: VoicePart[] }[];
   music?: string;
+  subtitles?: boolean; // mặc định không có phụ đề (người dùng yêu cầu bỏ ngày 04/12/2026); true để bật lại
 };
 
 type VoicePart = { src: string; at: number; dur: number; text: string };
@@ -311,14 +312,14 @@ export const Studio: React.FC<StudioData> = (raw) => {
             return (
               <Sequence key={`v${i}-${k}`} from={starts[i] + DELAY + Math.round(pt.at * FPS)} durationInFrames={Math.max(1, len)}>
                 <Audio src={staticFile(pt.src)} volume={1} />
-                <Caption text={pt.text} dur={pt.dur} look={look} />
+                {data.subtitles && <Caption text={pt.text} dur={pt.dur} look={look} />}
               </Sequence>
             );
           })
         ) : (
           <Sequence key={`v${i}`} from={starts[i] + DELAY} durationInFrames={Math.ceil(l.dur * FPS) + 8}>
             {l.src && <Audio src={staticFile(l.src)} volume={1} />}
-            <Caption text={l.text} dur={l.dur} look={look} />
+            {data.subtitles && <Caption text={l.text} dur={l.dur} look={look} />}
           </Sequence>
         ),
       )}

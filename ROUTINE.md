@@ -38,7 +38,12 @@ Người xem là người mới học thiết kế, sinh viên, chủ shop nhỏ
 - **Đổi hình ảnh mỗi 3 đến 5 giây**: đổi loại cảnh, nền, cỡ khung, hoặc có chuyển động mới (khoanh, phóng to, sửa). Không để một khung hình đứng yên quá một câu.
 - **Ưu tiên ảnh chụp ngoài đời thật** (người dùng yêu cầu ngày 04/12/2026): biển hiệu, menu quán, tủ kính cửa hàng, poster dán tường, bao bì sản phẩm thật. Người xem tin một mẹo hơn khi thấy nó ở ngoài đời. Mỗi video có ít nhất 2 cảnh ảnh thực tế (`real` hoặc `collage`, mục 2.4), đặt xen giữa các cảnh mẫu thiết kế, không dồn một chỗ.
 - **Ví dụ gần gũi với đời sống Việt Nam**: menu quán, bài đăng bán hàng Facebook/Shopee, poster sự kiện ở trường, slide thuyết trình, danh thiếp, ảnh bìa YouTube. Tự viết chữ trên mẫu (tên quán, sản phẩm, giá bằng đồng) cho khớp câu chuyện của bài, không dùng chữ mặc định.
-- **Lời đọc như nói chuyện**: câu ngắn, xưng "bạn", một ý mỗi cảnh, có con số cụ thể, tránh giọng sách giáo khoa và câu thừa.
+- **Lời đọc như nói chuyện**: xưng "bạn", một ý mỗi cảnh, có con số cụ thể, tránh giọng sách giáo khoa và câu thừa.
+- **Lời đọc rõ nghĩa, dễ đọc** (người dùng phàn nàn đọc sai, đọc ngọng, câu tối nghĩa ngày 04/12/2026):
+  - Mỗi câu đủ chủ ngữ, vị ngữ, nghe một lần là hiểu. Không viết câu cụt kiểu "Bước 1:", "Bước 3 ít shop làm:". Viết "Bước ba, bước mà nhiều người hay bỏ qua, là bớt đồ trang trí."
+  - Không dùng từ tiếng Anh trong lời đọc: shop -> cửa hàng, sticker -> hình trang trí, font/phông -> kiểu chữ, layout -> bố cục, sale -> giảm giá. Chữ trên hình vẫn có thể giữ (không đọc).
+  - Số viết bằng chữ khi đọc ("hai phần ba", "bốn điều"). Câu ngắn hơn 12 ký tự tự gộp với câu sau (trừ đếm ngược "Ba, hai, một.").
+  - Video **không có phụ đề** (người dùng yêu cầu bỏ). Lời đọc phải tự đủ nghĩa, không dựa vào chữ trên màn hình.
 - **Kết bằng một điều làm được ngay** rồi mới kêu gọi. Đổi cách kêu gọi giữa các bài: lưu lại, bình luận chọn A hay B, gửi cho bạn đang học thiết kế, theo dõi Design24.
 
 ### 2.2 Chọn dạng video theo chủ đề
@@ -57,7 +62,7 @@ Chọn dạng hợp chủ đề nhất, và khác dạng của bài đăng ngay 
 
 ### 2.3 Luật đa dạng (bắt buộc)
 
-- 8 đến 12 cảnh, tổng 45 đến 70 giây; mỗi `say` 40 đến 100 ký tự.
+- 8 đến 12 cảnh, tổng 50 đến 80 giây (chưa tính avatar, outro); mỗi `say` 60 đến 140 ký tự, 2 câu.
 - Mỗi video dùng ít nhất 4 loại cảnh khác nhau; không loại nào quá 3 lần; 2 cảnh liền nhau không cùng loại và cùng nền.
 - Ít nhất 3 loại mẫu thiết kế (`kind`) khác nhau trong một video. Loại mẫu chính không trùng bài đăng trước.
 - Ít nhất 2 cảnh ảnh thực tế (`real`, `collage`). `autopost.run` kiểm tra luật này.
@@ -112,6 +117,8 @@ Núm (dùng trong `from`, `to`, `bad`, `good`, `a`, `b`, hoặc thẳng trong `s
 Biểu tượng (`icon`): book, bookmark, brush, check, eye, heart, layers, grid, bulb, megaphone, monitor, click, palette, pen, pipette, search, send, sparkles, type, follow.
 
 Kiểm tra lời đọc: `python3 render/voice.py <thư mục>/video.json --dry-run`. Từ tiếng Anh hay viết tắt đọc sai thì thêm vào `assets/phat-am.json`.
+
+**Nghe lại bằng máy (bắt buộc trước khi dựng):** `python3 render/nghe_lai.py <thư mục>/video.json` (cần `pip install faster-whisper`). Lệnh tạo giọng từng câu, cho máy nghe lại và in các câu "LỆCH" kèm từ bị đọc khác. Đổi từ bị lệch sang từ khác cùng nghĩa, dễ đọc hơn (ví dụ "hình dán" -> "hình trang trí", "căn thẳng theo lề" -> "thẳng hàng bên trái", "đè" -> "che"), chạy lại tới khi in "Mọi câu máy nghe khớp lời viết". Giọng đã tạo được lưu sẵn, lúc dựng dùng lại nên không tốn thêm Vbee. Giọng mặc định là clone Hoài Anh bản kể chuyện (`s_cantho_male_nguyenhoaianhdemo_zero_shot_story_vc`): thử ngày 04/12/2026 sai dấu ít hơn hẳn bản quảng cáo.
 
 Kiểm tra hình trước khi hẹn giờ: dựng bằng `--dry-run`, rồi cắt 24 khung hình đều nhau thành một ảnh lưới và xem kỹ: chữ không tràn, không đè nhau, vòng khoanh đúng chỗ, ảnh hợp nội dung, không có 2 khung liền nhau trông giống hệt. Có lỗi thì sửa `video.json` và dựng lại với `--rerender --dry-run` trước khi hẹn giờ.
 
