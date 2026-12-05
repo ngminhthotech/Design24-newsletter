@@ -247,7 +247,7 @@ export const Studio: React.FC<StudioData> = (raw) => {
   });
   const spans = ls.flatMap((l, i) => (l.src || l.parts ? [[starts[i] + DELAY, starts[i] + DELAY + Math.ceil(l.dur * FPS)]] : []));
   const duck = (f: number) =>
-    spans.reduce((m, [a, b]) => Math.min(m, interpolate(f, [a - 8, a, b, b + 12], [1, 0.3, 0.3, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })), 1);
+    spans.reduce((m, [a, b]) => Math.min(m, interpolate(f, [a - 8, a, b, b + 12], [1, 0.18, 0.18, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })), 1);
   const prog = frame / durationInFrames;
   const last = data.scenes.length - 1;
   return (

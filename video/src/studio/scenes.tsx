@@ -24,8 +24,8 @@ export const outExpo = Easing.bezier(0.16, 1, 0.3, 1);
 export type Bg = "dark" | "paper" | "blue" | "ink" | "photo" | string;
 export type Note = { x: number; y: number; w?: number; h?: number; text: string; at?: number; side?: "left" | "right" | "top" | "bottom" };
 export type SceneBase = { say: string; bg?: Bg; photo?: string };
-export type HookScene = SceneBase & { type: "hook"; kicker?: string; lines: string[] };
-export type ShowScene = SceneBase & { type: "show"; title?: string; spec: Spec; from?: Knobs; to?: Knobs; at?: number; notes?: Note[]; meter?: [string, string]; labels?: [string, string]; zoom?: { x: number; y: number; z: number } };
+export type HookScene = SceneBase & { type: "hook"; kicker?: string; lines: string[] ; spec?: Spec };
+export type ShowScene = SceneBase & { type: "show"; plain?: boolean; title?: string; spec: Spec; from?: Knobs; to?: Knobs; at?: number; notes?: Note[]; meter?: [string, string]; labels?: [string, string]; zoom?: { x: number; y: number; z: number } };
 export type SplitScene = SceneBase & { type: "split"; title?: string; spec: Spec; bad: Knobs; good: Knobs; badLabel?: string; goodLabel?: string };
 export type QuizScene = SceneBase & { type: "quiz"; question: string; spec: Spec; a: Knobs; b: Knobs; answer: "a" | "b" };
 export type BigScene = SceneBase & { type: "big"; lines: string[]; sub?: string; icon?: string };
@@ -289,7 +289,7 @@ export const Hook: React.FC<SceneProps<HookScene>> = ({ s }) => {
   const ft = useTone(s.bg ?? "paper");
   const { aspect, credit } = usePhoto(s.photo);
   // Ảnh chụp thật thường nằm ngang: phủ kín khung dọc sẽ bị cắt và vỡ hạt, nên dùng bố cục ảnh nửa trên
-  const hook = aspect > 1.1 && (look.hook === "bottom" || look.hook === "block") ? "split" : look.hook;
+  const hook = (aspect > 1.1 && (look.hook === "bottom" || look.hook === "block")) || (!s.photo && s.spec) ? "split" : look.hook;
   const left = look.align === "left" || hook === "bottom";
   const linesEl = (color: string, ink: string, accent: string, max: number, width: number) =>
     s.lines.map((l, i) => {
@@ -316,6 +316,15 @@ export const Hook: React.FC<SceneProps<HookScene>> = ({ s }) => {
       <>
         <Background bg={s.bg ?? "dark"} />
         <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 880, overflow: "hidden" }}>{photo}</div>
+        {!s.photo && s.spec && (() => {
+          const b = fit(s.spec, 860, 560);
+          const p = frameP;
+          return (
+            <div style={{ position: "absolute", left: (W - b.w) / 2, top: TOP + 40 + (560 - b.h) / 2, scale: String((0.7 + 0.3 * p) * (1 + frame * 0.0006)), rotate: `${(1 - p) * -6 - 1.5 + Math.sin(frame / 18) * 0.8}deg`, opacity: Math.min(1, p * 1.5) }}>
+              <Framed s={blend(s.spec, {}, {}, 0)} width={b.w} />
+            </div>
+          );
+        })()}
         <Credit text={credit} style={{ right: 30, top: 700 }} />
         <div style={{ position: "absolute", left: 0, right: 0, top: cut, bottom: -100, background: tone.css, clipPath: "polygon(0 70px, 100% 0, 100% 100%, 0 100%)" }} />
         <div style={{ position: "absolute", left: 70, right: 70, top: cut + 70, height: 1920 - 760 - 70 - 110, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: left ? "flex-start" : "center" }}>
@@ -382,6 +391,7 @@ export const Show: React.FC<SceneProps<ShowScene>> = ({ s, vd }) => {
   const spec = blend(s.spec, s.from, s.to, t);
   const top = s.title ? TOP + 130 : TOP + 40;
   const box = fit(s.spec, look.frame === "block" ? 860 : 900, BOTTOM - top - (s.meter ? 120 : 30));
+  const y = top + Math.max(0, (BOTTOM - top - (s.meter ? 120 : 30) - box.h) / 2);
   const enter = useSp(0, 16, 120);
   const bump = interpolate(frame, [at, at + 6, at + 18], [0, 1, 0], clamp);
   const zt = s.zoom ? interpolate(frame, [at - 14, at, at + 30, at + 44], [0, 1, 1, 0], { ...clamp, easing: Easing.inOut(Easing.cubic) }) : 0;
@@ -394,7 +404,7 @@ export const Show: React.FC<SceneProps<ShowScene>> = ({ s, vd }) => {
     <AbsoluteFill>
       <Background bg={s.bg} photo={s.photo ?? s.spec.photo} />
       {s.title && <Title text={s.title} tone={tone} />}
-      <div style={{ position: "absolute", left: (W - box.w) / 2, top, width: box.w, height: box.h, scale: String((0.85 + 0.15 * enter) * (1 + 0.025 * bump)), opacity: enter, rotate: `${(1 - enter) * -3}deg` }}>
+      <div style={{ position: "absolute", left: (W - box.w) / 2, top: y, width: box.w, height: box.h, scale: String((0.85 + 0.15 * enter) * (1 + 0.025 * bump) * (1 + frame * 0.0008)), opacity: enter, rotate: `${(1 - enter) * -3}deg` }}>
         <Card w={box.w} h={box.h}>
           <div style={{ width: box.w, height: box.h, transformOrigin: "50% 50%", transform: `translate(${ox}px, ${oy}px) scale(${z})` }}>
             <Framed s={spec} width={box.w}>
@@ -405,12 +415,12 @@ export const Show: React.FC<SceneProps<ShowScene>> = ({ s, vd }) => {
             </Framed>
           </div>
         </Card>
-        <div style={{ position: "absolute", left: -14, top: -26, rotate: "-4deg" }}>
+        <div style={{ position: "absolute", left: -14, top: -26, rotate: "-4deg", display: s.plain ? "none" : "block" }}>
           <Badge ok={t > 0.5} text={t > 0.5 ? lg : lb} scale={t > 0.5 ? interpolate(frame, [at + 9, at + 16], [0.6, 1], { ...clamp, easing: Easing.out(Easing.back(3)) }) : 1} />
         </div>
       </div>
       {s.meter && (
-        <div style={{ position: "absolute", left: 0, right: 0, top: top + box.h + 34, display: "flex", justifyContent: "center", opacity: enter }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: y + box.h + 34, display: "flex", justifyContent: "center", opacity: enter }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18, background: tone.light ? "#fff" : "rgba(0,0,0,.55)", border: `3px solid ${cr >= 4.5 ? GREEN : RED}`, borderRadius: look.radius < 10 ? 4 : 999, padding: "10px 28px", fontFamily: BODY, fontWeight: 700, fontSize: 32, color: tone.light ? "#111" : "#fff" }}>
             <span style={{ opacity: 0.7 }}>Độ tương phản</span>
             <span style={{ ...headStyle(look), fontSize: 46, color: cr >= 4.5 ? GREEN : RED }}>{cr.toFixed(1)}:1</span>
@@ -419,7 +429,7 @@ export const Show: React.FC<SceneProps<ShowScene>> = ({ s, vd }) => {
         </div>
       )}
       <Pop at={at + 8} vol={0.45} />
-      <Burst at={at + 10} x={W / 2} y={top + box.h / 2} size={Math.max(380, box.w * 0.6)} seed={`show${at}`} sound="boom" vol={0.35} />
+      <Burst at={at + 10} x={W / 2} y={y + box.h / 2} size={Math.max(380, box.w * 0.6)} seed={`show${at}`} sound="boom" vol={0.35} />
       {(s.notes ?? []).map((n, i) => <Pop key={i} at={6 + vd * (n.at ?? 0.2)} vol={0.25} />)}
     </AbsoluteFill>
   );
@@ -448,7 +458,7 @@ export const Split: React.FC<SceneProps<SplitScene>> = ({ s, vd }) => {
         <Badge ok={ok} text={ok ? "ĐÚNG" : "SAI"} />
       </div>
       {label && (
-        <div style={{ position: stack ? "absolute" : "relative", right: stack ? -20 : undefined, bottom: stack ? -22 : undefined, marginTop: stack ? 0 : 30, textAlign: "center", fontFamily: BODY, fontWeight: 700, fontSize: 30, color: stack ? "#111" : tone.ink, background: stack ? "#fff" : "transparent", padding: stack ? "6px 16px" : 0, borderRadius: 10, boxShadow: stack ? "0 8px 20px rgba(0,0,0,.25)" : "none" }}>
+        <div style={{ position: stack ? "absolute" : "relative", right: stack ? -20 : undefined, bottom: stack ? -22 : undefined, marginTop: stack ? 0 : 30, textAlign: "center", fontFamily: BODY, fontWeight: 800, fontSize: 46, color: stack ? "#111" : tone.ink, background: stack ? "#fff" : "transparent", padding: stack ? "8px 22px" : 0, borderRadius: 10, boxShadow: stack ? "0 8px 20px rgba(0,0,0,.25)" : "none" }}>
           {label}
         </div>
       )}

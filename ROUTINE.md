@@ -122,6 +122,8 @@ Kiểm tra lời đọc: `python3 render/voice.py <thư mục>/video.json --dry-
 
 **Chọn bản đọc đúng từng tiếng (bắt buộc):** `python3 render/doc_chuan.py <thư mục>/video.json` (cần `pip install torch transformers` bản CPU). Mỗi câu tạo tới 4 bản đọc, máy nghe theo âm (không đoán chữ như Whisper) và giữ bản đúng dấu nhất. Câu nào in "CÒN SAI" thì đổi từ rồi chạy lại, sau đó chạy thêm `nghe_lai.py` để hai bộ nghe soát chéo.
 
+**Hình vẽ minh họa thay ảnh chụp khi ảnh thật bị rối (05/12/2026):** ảnh phố thật dính quá nhiều biển hiệu khác, người dùng muốn quay về hình vẽ. Bài về biển hiệu dùng mẫu vẽ mặt tiền cửa hàng `"spec": {"kind": "store"}` với núm `busy` (nhồi thêm món, số điện thoại, địa chỉ), `far` (nhìn lướt: chữ nhỏ nhòe), `"font": "thin"` (nét mảnh), `pal` (màu biển). Cảnh mở đầu không có ảnh thì đặt `spec` cho cảnh hook để có hình vẽ ở nửa trên. Chữ trên hình phải đúng chính tả và không đè nhau: luôn xem ảnh từng cảnh trước khi dựng.
+
 **Ảnh phải đúng chủ đề:** ưu tiên ảnh Wikimedia Commons theo tên file (`"photo": "commons:<Tên file.jpg>"`), xem lưới ảnh của một thể loại bằng `python3 -m autopost.photos commons "Shops in Hanoi" [trang]`. Không dùng ảnh chỉ "gần gần" chủ đề (ví dụ tô phở cho bài biển hiệu).
 
 **Soát video thành phẩm (bắt buộc trước khi hẹn giờ):** `python3 render/kiem_tra_video.py <video.mp4> --json <thư mục>/video.json --main <số giây phần chính>`. Lệnh đo độ lớn tiếng (chuẩn -14 LUFS, đỉnh dưới -0.5 dBTP), tìm khoảng lặng dài, khung đen, hình đứng yên, độ sáng từng giây, cho máy nghe lại bản trộn cuối, và lưu lưới ảnh `<video>-luoi.jpg` để xem bằng mắt. Phải in "ĐẠT" mới được hẹn giờ.
