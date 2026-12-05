@@ -6,12 +6,12 @@ import { BODY, HEAD, SERIF } from "../artboard/fonts";
 // màn hình ứng dụng, trang web, ảnh bìa YouTube. Mỗi mẫu có ảnh thật (CC0) và các "núm chỉnh" để
 // biến từ bản sai sang bản đúng (màu, lớp phủ ảnh, phông, cỡ chữ, lệch lề, chi tiết thừa...).
 
-export type Kind = "event" | "cafe" | "sale" | "app" | "landing" | "thumb" | "slide" | "card" | "story";
+export type Kind = "event" | "cafe" | "sale" | "app" | "landing" | "thumb" | "slide" | "card" | "story" | "store";
 export type Pal = { bg: string; ink: string; sub: string; accent: string; accentInk: string };
 export type Knobs = {
   pal?: Partial<Pal>;
   overlay?: number; // 0..1 lớp phủ tối sau chữ trên ảnh
-  font?: "head" | "sans" | "serif" | "mixed";
+  font?: "head" | "sans" | "serif" | "mixed" | "thin";
   align?: "left" | "center";
   head?: number; // hệ số cỡ tiêu đề
   body?: number; // hệ số cỡ chữ nội dung
@@ -21,6 +21,8 @@ export type Knobs = {
   noise?: number; // 0..1 chi tiết thừa
   btn?: number; // hệ số cỡ nút
   track?: number; // giãn chữ tiêu đề (px)
+  busy?: number; // 0..1 biển hiệu nhồi thêm chữ (món, số điện thoại, địa chỉ)
+  far?: number; // 0..1 nhìn từ xa / lướt qua: chữ nhỏ nhòe đi
 };
 export type Spec = { kind: Kind; photo?: string; pal?: Partial<Pal>; text?: Record<string, string> } & Knobs;
 
@@ -34,6 +36,7 @@ export const SIZE: Record<Kind, [number, number]> = {
   slide: [1280, 720],
   card: [1050, 600],
   story: [720, 1280],
+  store: [1000, 860],
 };
 
 const DEF_PAL: Record<Kind, Pal> = {
@@ -46,6 +49,7 @@ const DEF_PAL: Record<Kind, Pal> = {
   slide: { bg: "#FFFFFF", ink: "#14213D", sub: "#5C677D", accent: "#FCA311", accentInk: "#14213D" },
   card: { bg: "#1F2A44", ink: "#FFFFFF", sub: "#B8C1D9", accent: "#E9B949", accentInk: "#1F2A44" },
   story: { bg: "#FFF4E6", ink: "#2B1B12", sub: "#7A5C48", accent: "#E85D04", accentInk: "#FFFFFF" },
+  store: { bg: "#C8102E", ink: "#FFFFFF", sub: "#FFE8A3", accent: "#C8102E", accentInk: "#FFFFFF" },
 };
 
 const DEF_TEXT: Record<Kind, Record<string, string>> = {
@@ -58,6 +62,7 @@ const DEF_TEXT: Record<Kind, Record<string, string>> = {
   slide: { kicker: "QUÝ 3 · 2026", title: "Doanh thu tăng 32%", sub: "Nhờ kênh bán hàng trực tuyến mới", items: "Khách mới tăng gấp đôi|Đơn trung bình 450.000đ|Tỷ lệ quay lại 41%", page: "07" },
   card: { name: "Nguyễn Minh Anh", role: "Nhà thiết kế thương hiệu", phone: "0901 234 567", mail: "minhanh@studio.vn", logo: "MA" },
   story: { kicker: "THỰC ĐƠN HÔM NAY", title: "Bún chả\nHà Nội", sub: "Chả nướng than hoa, nước chấm chua ngọt", price: "45K", button: "Đặt món" },
+  store: { name: "PHỞ BÒ CÔ BA", menu: "Phở bò · Bún bò · Miến gà · Cơm rang", phone: "ĐT: 0912 345 678", addr: "Số 12 đường Lê Lợi" },
 };
 
 const lerp = (a: number | undefined, b: number | undefined, d: number, t: number) => interpolate(t, [0, 1], [a ?? d, b ?? d]);
@@ -69,7 +74,7 @@ export const blend = (base: Spec, from: Knobs = {}, to: Knobs = {}, t: number): 
   const pal = Object.fromEntries(
     (Object.keys(dp) as (keyof Pal)[]).map((k) => [k, lerpColor(from.pal?.[k] ?? dp[k], to.pal?.[k] ?? dp[k], dp[k], t)]),
   ) as Pal;
-  const num = (k: "overlay" | "head" | "body" | "gap" | "pad" | "mis" | "noise" | "btn" | "track", d: number) => lerp(from[k] ?? base[k], to[k] ?? base[k], d, t);
+  const num = (k: "overlay" | "head" | "body" | "gap" | "pad" | "mis" | "noise" | "btn" | "track" | "busy" | "far", d: number) => lerp(from[k] ?? base[k], to[k] ?? base[k], d, t);
   return {
     ...base,
     pal,
@@ -82,6 +87,8 @@ export const blend = (base: Spec, from: Knobs = {}, to: Knobs = {}, t: number): 
     noise: num("noise", 0),
     btn: num("btn", 1),
     track: num("track", 0),
+    busy: num("busy", 0),
+    far: num("far", 0),
     font: (t < 0.5 ? from.font : to.font) ?? base.font ?? "head",
     align: (t < 0.5 ? from.align : to.align) ?? base.align,
   };
@@ -111,9 +118,7 @@ const photoSrc = (p?: string) => (p ? (p.startsWith("http") ? p : staticFile(p))
 const Photo: React.FC<{ src?: string; style?: React.CSSProperties; pos?: string }> = ({ src, style, pos = "center" }) =>
   src ? (
     <Img src={photoSrc(src)!} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: pos, display: "block", ...style }} />
-  ) : (
-    <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg,#9AA5B1,#5B6875)", ...style }} />
-  );
+  ) : null;
 const lines = (t: string) => t.split("\n").map((l, i) => <div key={i}>{l}</div>);
 const MIS = [-34, 22, -16, 28, -8];
 const off = (s: Spec, i: number) => `${(s.mis ?? 0) * MIS[i % MIS.length]}px 0px`;
@@ -361,7 +366,72 @@ const Story: React.FC<{ s: Spec; p: Pal; t: Record<string, string> }> = ({ s, p,
   );
 };
 
-const KINDS = { event: Event, cafe: Cafe, sale: Sale, app: App, landing: Landing, thumb: Thumb, slide: Slide, card: Card, story: Story };
+// Mặt tiền cửa hàng vẽ bằng hình khối: biển hiệu, mái hiên sọc, cửa kính, vỉa hè.
+// Núm chỉnh: busy (nhồi thêm món, số điện thoại, địa chỉ), far (nhìn lướt từ xa: chữ nhỏ nhòe), font "thin" (nét mảnh), pal (màu biển).
+// Chữ trên biển tự co theo độ dài để không tràn, không đè nhau.
+const Store: React.FC<{ s: Spec; p: Pal; t: Record<string, string> }> = ({ s, p, t }) => {
+  const [W, H] = SIZE.store;
+  const busy = s.busy ?? 0;
+  const far = s.far ?? 0;
+  const thin = s.font === "thin";
+  const nameFam = thin ? BODY : s.font === "serif" ? SERIF : HEAD;
+  const nameW = thin ? 100 : 700;
+  const signX = 40, signY = 150, signW = W - 80, signH = 320;
+  const inner = signW - 80 - (busy > 0.01 ? 0 : 0);
+  // Ước lượng bề rộng chữ: Oswald ~0.5em, Be Vietnam Pro ~0.62em mỗi ký tự (chữ hoa)
+  const per = thin ? 0.66 : s.font === "serif" ? 0.66 : 0.5;
+  const fitFs = (txt: string, maxFs: number, perC = per) => Math.min(maxFs, inner / (txt.length * perC));
+  const nameMax = interpolate(busy, [0, 1], [190 * (s.head ?? 1), 92]);
+  const nameFs = fitFs(t.name, nameMax);
+  const small = (txt: string, fs: number, i: number) => (
+    <div style={{ fontFamily: BODY, fontWeight: 700, fontSize: fitFs(txt, fs * busy, 0.56), lineHeight: 1.18, color: p.sub, whiteSpace: "nowrap", opacity: Math.min(1, busy * 1.6), filter: `blur(${far * 7}px)`, translate: `${(s.mis ?? 0) * [-30, 24, -14][i]}px 0px` }}>{txt}</div>
+  );
+  const stripes = 9;
+  return (
+    <div style={{ width: W, height: H, position: "relative", overflow: "hidden", background: "#BFE3F5" }}>
+      {/* Tầng trên */}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 560, background: "#F1E2C6" }} />
+      {[180, 640].map((x) => (
+        <div key={x} style={{ position: "absolute", left: x, top: 22, width: 180, height: 110, background: "#8FC7E3", border: "10px solid #FFFFFF", borderRadius: 6, boxShadow: "inset 0 -14px 0 rgba(0,0,0,.08)" }} />
+      ))}
+      {/* Biển hiệu */}
+      <div style={{ position: "absolute", left: signX, top: signY, width: signW, height: signH, background: p.bg, borderRadius: 14, border: "10px solid #2B2B2B", boxShadow: "0 18px 30px rgba(0,0,0,.25)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "0 30px", overflow: "hidden" }}>
+        <div style={{ fontFamily: nameFam, fontWeight: nameW, fontSize: nameFs, lineHeight: 1.08, color: p.ink, whiteSpace: "nowrap", letterSpacing: thin ? 2 : 1, filter: `blur(${far * 1.2}px)` }}>{t.name}</div>
+        {busy > 0.01 && (
+          <>
+            {small(t.menu, 46, 0)}
+            {small(t.phone, 40, 1)}
+            {small(t.addr, 36, 2)}
+          </>
+        )}
+      </div>
+      {/* Mái hiên sọc */}
+      <div style={{ position: "absolute", left: 20, right: 20, top: 490, height: 90, display: "flex", borderRadius: "0 0 30px 30px", overflow: "hidden", boxShadow: "0 12px 18px rgba(0,0,0,.18)" }}>
+        {Array.from({ length: stripes }).map((_, i) => (
+          <div key={i} style={{ flex: 1, background: i % 2 ? "#FFFFFF" : "#1F8A70" }} />
+        ))}
+      </div>
+      {/* Tầng trệt */}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 580, height: 210, background: "#E5D3B3" }} />
+      <div style={{ position: "absolute", left: 400, top: 600, width: 200, height: 190, background: "#9CD0E8", border: "10px solid #4A3B2C", borderBottom: "none" }}>
+        <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 8, background: "#4A3B2C", translate: "-50% 0" }} />
+      </div>
+      {[70, 660].map((x) => (
+        <div key={x} style={{ position: "absolute", left: x, top: 610, width: 270, height: 140, background: "#9CD0E8", border: "10px solid #4A3B2C" }}>
+          <div style={{ position: "absolute", left: 40, bottom: 0, width: 70, height: 46, background: "#C97B3D", borderRadius: "8px 8px 0 0" }} />
+          <div style={{ position: "absolute", right: 40, bottom: 0, width: 70, height: 46, background: "#C97B3D", borderRadius: "8px 8px 0 0" }} />
+        </div>
+      ))}
+      {/* Vỉa hè */}
+      <div style={{ position: "absolute", left: 0, right: 0, top: 790, bottom: 0, background: "#A7A9AC" }} />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} style={{ position: "absolute", left: i * 220 + 60, top: 820, width: 120, height: 10, background: "#C9CBCE", borderRadius: 5 }} />
+      ))}
+    </div>
+  );
+};
+
+const KINDS = { event: Event, cafe: Cafe, sale: Sale, app: App, landing: Landing, thumb: Thumb, slide: Slide, card: Card, story: Story, store: Store };
 
 export const Specimen: React.FC<{ s: Spec }> = ({ s }) => {
   const Cmp = KINDS[s.kind];

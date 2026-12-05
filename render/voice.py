@@ -5,7 +5,7 @@ tên tiếng Anh sang cách đọc theo assets/phat-am.json; phụ đề trên h
 
 Xác thực: Network secret của môi trường Claude cho host api.vbee.vn gắn sẵn 2 header
 Authorization: Bearer <token> và App-Id: <app id>. Chạy ở nơi khác thì đặt VBEE_TOKEN và VBEE_APP_ID.
-Giọng: --voice hoặc biến môi trường VBEE_VOICE (mặc định giọng clone Hoài Anh bản quảng cáo).
+Giọng: --voice hoặc biến môi trường VBEE_VOICE (mặc định giọng clone Hoài Anh đọc nhanh).
 
 Ví dụ:
   python3 render/voice.py examples/kienthuc-mau.json --dry-run          # chỉ in lời đọc
@@ -15,6 +15,7 @@ Kết quả --out là JSON có thêm trường "voice" để truyền cho render
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -28,7 +29,8 @@ import requests
 API = "https://api.vbee.vn/v1/tts"
 VOICES_API = "https://vbee.vn/api/public/v1/voices"
 LEGACY_API = "https://vbee.vn/api/v1/tts"
-DEFAULT_VOICE = "s_cantho_male_nghoaianh_zero_shot_advertise_vc"  # giọng clone Hoài Anh (quảng cáo)
+# Giọng clone Hoài Anh "đọc nhanh" bản quảng cáo, người dùng chọn ngày 04/12/2026 sau khi bản cũ đọc sai dấu nhiều
+DEFAULT_VOICE = "s_cantho_male_nghoaianhdocnhanh_zero_shot_advertise_vc"
 DEFAULT_SPEED = "1.0"
 MAX_CHARS = 300
 ROOT = Path(__file__).resolve().parent.parent
@@ -209,6 +211,44 @@ def resolve_voice(voice):
     raise SystemExit(f"Không tìm thấy giọng '{voice}' trong Vbee")
 
 
+# Nghỉ sau mỗi câu (giây), theo dấu kết câu: người dùng muốn ngắt nghỉ, nhịp câu tự nhiên hơn (04/12/2026)
+PAUSE = {".": 0.32, "!": 0.3, "?": 0.5, "": 0.25}
+# Chỉ tách ở cuối câu thật (. ! ?). Không tách ở dấu hai chấm: đoạn quá ngắn như "Bước 1:" đọc riêng bị méo giọng.
+SENT = re.compile(r"(?<=[.!?])\s+(?=\S)")
+SHORT = 12  # câu ngắn hơn chừng này ký tự thì gộp với câu sau (giữ được "Ba, hai, một." để đếm ngược)
+
+
+def _sentences(text):
+    out = []
+    for x in SENT.split(text.strip()):
+        if out and len(out[-1]) < SHORT:
+            out[-1] += " " + x
+        else:
+            out.append(x)
+    return out
+
+
+def _by_sentence(line, sub, voice, folder, slug, i, speed):
+    """Mẫu Studio: đọc từng câu một file, chèn khoảng nghỉ giữa các câu, phụ đề khớp đúng từng câu.
+    Trả về {"dur": tổng, "text": phụ đề cả cảnh, "parts": [{"src","at","dur","text"}]}."""
+    say, show = _sentences(line), _sentences(sub)
+    if len(say) != len(show):
+        say, show = [line], [sub]
+    parts, at = [], 0.0
+    cache = PUBLIC / "voice" / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    for k, (x, y) in enumerate(zip(say, show)):
+        # Câu đã đọc rồi (cùng lời, giọng, tốc độ) thì dùng lại file cũ: nghe thử bằng render/nghe_lai.py không tốn thêm Vbee
+        key = hashlib.md5(f"{x}|{voice}|{speed}".encode()).hexdigest()[:16]
+        f = cache / f"{key}.mp3"
+        if not f.exists():
+            tts(x, voice, f, speed)
+        d = round(duration(f), 2)
+        parts.append({"src": f"voice/cache/{key}.mp3", "at": round(at, 2), "dur": d, "text": y, "say": x})
+        at += d + (PAUSE.get(x.strip()[-1:], PAUSE[""]) if k < len(say) - 1 else 0)
+    return {"dur": round(at, 2), "text": sub, "parts": parts}
+
+
 def main(argv=None):
     if argv is None:
         argv = sys.argv[1:]
@@ -235,6 +275,9 @@ def main(argv=None):
     folder.mkdir(parents=True, exist_ok=True)
     data["voice"] = []
     for i, (line, sub) in enumerate(lines):
+        if data.get("template") == "studio":
+            data["voice"].append(_by_sentence(line, sub, voice, folder, slug, i, a.speed))
+            continue
         f = folder / f"{i}.mp3"
         tts(line, voice, f, a.speed)
         data["voice"].append({"src": f"voice/{slug}/{i}.mp3", "dur": round(duration(f), 2), "text": sub})

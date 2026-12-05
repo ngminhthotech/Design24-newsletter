@@ -36,8 +36,15 @@ Người xem là người mới học thiết kế, sinh viên, chủ shop nhỏ
   - con số hứa hẹn ("3 lỗi khiến slide trông nghiệp dư").
 - **Mở một vòng tò mò và chỉ đóng nó ở gần cuối** (hứa "lỗi thứ 3 ít ai để ý", "đáp án ở cuối video").
 - **Đổi hình ảnh mỗi 3 đến 5 giây**: đổi loại cảnh, nền, cỡ khung, hoặc có chuyển động mới (khoanh, phóng to, sửa). Không để một khung hình đứng yên quá một câu.
+- **Ưu tiên ảnh chụp ngoài đời thật** (người dùng yêu cầu ngày 04/12/2026): biển hiệu, menu quán, tủ kính cửa hàng, poster dán tường, bao bì sản phẩm thật. Người xem tin một mẹo hơn khi thấy nó ở ngoài đời. Mỗi video có ít nhất 2 cảnh ảnh thực tế (`real` hoặc `collage`, mục 2.4), đặt xen giữa các cảnh mẫu thiết kế, không dồn một chỗ.
 - **Ví dụ gần gũi với đời sống Việt Nam**: menu quán, bài đăng bán hàng Facebook/Shopee, poster sự kiện ở trường, slide thuyết trình, danh thiếp, ảnh bìa YouTube. Tự viết chữ trên mẫu (tên quán, sản phẩm, giá bằng đồng) cho khớp câu chuyện của bài, không dùng chữ mặc định.
-- **Lời đọc như nói chuyện**: câu ngắn, xưng "bạn", một ý mỗi cảnh, có con số cụ thể, tránh giọng sách giáo khoa và câu thừa.
+- **Lời đọc như nói chuyện**: xưng "bạn", một ý mỗi cảnh, có con số cụ thể, tránh giọng sách giáo khoa và câu thừa.
+- **Ưu tiên văn nói, không dùng văn viết** (người dùng yêu cầu 05/12/2026): nói như đang trò chuyện với khách, câu ngắn, từ thường ngày. Không dùng câu nhử kiểu "lỗi cuối cùng ít người để ý", "điểm thứ ba hay bị bỏ qua nhất": nghe không hay. Bộ kiểm thử (`render/kiem_thu.py`) chặn các cụm này.
+- **Lời đọc rõ nghĩa, dễ đọc** (người dùng phàn nàn đọc sai, đọc ngọng, câu tối nghĩa ngày 04/12/2026):
+  - Mỗi câu đủ chủ ngữ, vị ngữ, nghe một lần là hiểu. Không viết câu cụt kiểu "Bước 1:", "Bước 3 ít shop làm:". Viết "Bước ba, bước mà nhiều người hay bỏ qua, là bớt đồ trang trí."
+  - Không dùng từ tiếng Anh trong lời đọc: shop -> cửa hàng, sticker -> hình trang trí, font/phông -> kiểu chữ, layout -> bố cục, sale -> giảm giá. Chữ trên hình vẫn có thể giữ (không đọc).
+  - Số viết bằng chữ khi đọc ("hai phần ba", "bốn điều"). Câu ngắn hơn 12 ký tự tự gộp với câu sau (trừ đếm ngược "Ba, hai, một.").
+  - Video **không có phụ đề** (người dùng yêu cầu bỏ). Lời đọc phải tự đủ nghĩa, không dựa vào chữ trên màn hình.
 - **Kết bằng một điều làm được ngay** rồi mới kêu gọi. Đổi cách kêu gọi giữa các bài: lưu lại, bình luận chọn A hay B, gửi cho bạn đang học thiết kế, theo dõi Design24.
 
 ### 2.2 Chọn dạng video theo chủ đề
@@ -47,6 +54,7 @@ Chọn dạng hợp chủ đề nhất, và khác dạng của bài đăng ngay 
 | Dạng | Cách kể | Cảnh hay dùng |
 | --- | --- | --- |
 | Sửa thiết kế thật | 1 mẫu xấu được sửa từng bước tới đẹp | `hook`, nhiều `show` nối nhau trên cùng mẫu, `gallery` |
+| Soi ngoài đời | Đi "dạo phố" xem biển hiệu, menu, bao bì thật làm đúng hay sai, rồi rút ra quy tắc | `real`, `collage`, `show`, `stat` |
 | Đố vui | 2 đến 3 vòng A hay B, giải thích sau mỗi vòng | `quiz`, `big`, `show` |
 | Hiểu lầm và sự thật | Nêu niềm tin sai, lật lại bằng ví dụ | `big`, `split`, `stat` |
 | Top lỗi | 3 lỗi, mỗi lỗi một cảnh sai/đúng, lỗi cuối bất ngờ nhất | `split`, `show`, `tips` |
@@ -55,16 +63,17 @@ Chọn dạng hợp chủ đề nhất, và khác dạng của bài đăng ngay 
 
 ### 2.3 Luật đa dạng (bắt buộc)
 
-- 8 đến 12 cảnh, tổng 45 đến 70 giây; mỗi `say` 40 đến 100 ký tự.
+- 8 đến 12 cảnh, tổng 50 đến 80 giây (chưa tính avatar, outro); mỗi `say` 60 đến 140 ký tự, 2 câu.
 - Mỗi video dùng ít nhất 4 loại cảnh khác nhau; không loại nào quá 3 lần; 2 cảnh liền nhau không cùng loại và cùng nền.
 - Ít nhất 3 loại mẫu thiết kế (`kind`) khác nhau trong một video. Loại mẫu chính không trùng bài đăng trước.
-- Mỗi ảnh chỉ dùng 1 lần trong video (trừ trước/sau của cùng một mẫu). Ảnh tự động không lặp giữa các bài nhờ nhật ký `anh-da-dung.tsv`. Từ khóa ảnh viết bằng tiếng Anh, cụ thể, khớp nội dung ("bubble tea shop", "wedding invitation flowers"). Sau khi dựng, xem ảnh trong `video/public/photos/`: có logo hãng, chữ, hình mờ, tranh cổ hay nội dung không phù hợp thì đổi từ khóa hoặc thêm `#1`, `#2` để lấy ảnh khác.
+- Ít nhất 2 cảnh ảnh thực tế (`real`, `collage`). `autopost.run` kiểm tra luật này.
+- Mỗi ảnh chỉ dùng 1 lần trong video (trừ trước/sau của cùng một mẫu). Ảnh tự động không lặp giữa các bài nhờ nhật ký `anh-da-dung.tsv`. Từ khóa ảnh viết bằng tiếng Anh, cụ thể, tả cảnh có thật ("bubble tea shop", "cafe chalkboard menu", "shop sale poster window"). Kết quả tìm ảnh xếp khá lỏng, nên **trước khi viết `#n`, xem lưới ảnh**: `python3 -m autopost.photos xem "<từ khóa 1>" "<từ khóa 2>"` in ra đường dẫn ảnh lưới đánh số `#0` đến `#7`; mở ảnh lưới, chọn ảnh hợp nội dung rồi ghi `photo:<từ khóa>#<số>`. Bỏ ảnh hở hang, bạo lực, ảnh mờ, ảnh có người nổi tiếng hoặc logo hãng lớn chiếm trọn khung. Sau khi dựng vẫn xem lại `video/public/photos/`.
 - Đổi bảng màu mẫu (`pal`) theo câu chuyện của bài, không giữ màu mặc định mãi.
 - Không bắt đầu 2 bài liền nhau bằng cùng một loại cảnh. Loại mẫu chính không trùng bài trước. Thứ tự cảnh không giống bài trước quá nửa.
 
 ### 2.3b Phong cách hình ảnh (tự động, không cần làm tay)
 
-Người dùng đã phàn nàn video "đơn điệu, một màu". Vì vậy mỗi video có một **phong cách** riêng: bảng màu nền, màu nhấn, phông tiêu đề, họa tiết nền, hình trang trí, kiểu phụ đề, bố cục cảnh mở đầu, khung đặt mẫu và bộ chuyển cảnh. Có 10 phong cách trong `video/src/studio/looks.ts`: `dem-xanh`, `cam-dat`, `pastel-keo`, `bao-do`, `rung-reu`, `neon-dem`, `hoang-hon`, `toi-gian`, `chanh-vang`, `bien-xanh`.
+Người dùng đã phàn nàn video "đơn điệu, một màu". Vì vậy mỗi video có một **phong cách** riêng: bảng màu nền, màu nhấn, phông tiêu đề, họa tiết nền, hình trang trí, kiểu phụ đề, bố cục cảnh mở đầu, khung đặt mẫu và bộ chuyển cảnh. Có 10 phong cách tươi sáng trong khối `LOOKS` của `video/src/studio/looks.ts`: `nang-vang`, `bien-he`, `dua-hau`, `chanh-bac-ha`, `cam-tuoi`, `tim-mong-mo`, `pastel-keo`, `hoang-hon`, `chanh-vang`, `bien-xanh`. Các phong cách tông tối cũ (`dem-xanh`, `cam-dat`, `bao-do`, `rung-reu`, `neon-dem`, `toi-gian`) nằm trong `RETIRED_LOOKS`: không dùng cho bài mới (người dùng muốn màu tươi sáng), chỉ giữ để dựng lại bài cũ.
 
 - `autopost.run` **tự chọn** phong cách khác 5 bài gần nhất và ghi vào trường `look` của `video.json`. Không cần đặt `look`; nếu đặt mà trùng 5 bài gần nhất thì nó tự đổi. Muốn ép một phong cách: `--look <tên>`.
 - Trường `bg` của cảnh (`dark`, `ink`, `blue`, `paper`) là **vai trò nền**, màu thật lấy theo phong cách (ví dụ `blue` ở phong cách `chanh-vang` là nền vàng chanh). 2 cảnh liền nhau trùng nền thì mẫu tự đổi nền. Vẫn nên xen kẽ nền tối và sáng.
@@ -73,7 +82,7 @@ Người dùng đã phàn nàn video "đơn điệu, một màu". Vì vậy mỗ
 
 ### 2.4 Cú pháp
 
-Gốc JSON: `"template": "studio"`, `series` ("Mẹo thiết kế" hoặc "Chữ và thương hiệu"), `topic`, `date`, `sources`, `scenes`. Ảnh viết `"photo:<từ khóa tiếng Anh>"` (thêm `#n` để lấy ảnh thứ n), được tải tự động (ảnh CC0, Openverse). Trong chữ tiêu đề, `*từ khóa*` được đánh dấu bằng màu nhấn của phong cách. Mọi cảnh có `say` và có thể có `bg`: `dark`, `ink`, `blue`, `paper` (vai trò nền theo phong cách, xem 2.3b), `photo` (ảnh mờ, cần `photo`) hoặc mã màu. Trường gốc `look` do `autopost.run` tự điền.
+Gốc JSON: `"template": "studio"`, `series` ("Mẹo thiết kế" hoặc "Chữ và thương hiệu"), `topic`, `date`, `sources`, `scenes`. Ảnh viết `"photo:<từ khóa tiếng Anh>"` (thêm `#n` để lấy ảnh thứ n), được tải tự động qua Openverse: **ảnh chụp ngoài đời** từ Flickr, Wikimedia... giấy phép CC0, Public Domain, CC BY hoặc CC BY-SA (dùng thương mại được, ảnh CC BY tự hiện dòng "Ảnh: tác giả · nguồn · giấy phép" nhỏ ở góc ảnh, không được xóa). Muốn ảnh sản phẩm nền trơn kiểu stock (CC0, rawpixel) cho mẫu thiết kế thì viết `"stock:<từ khóa>"`. Cảnh `big`, `stat` có `photo` thì hiện ảnh in khung trắng rõ nét (không còn làm nền mờ); `tips` có `photo` thì ảnh nằm ở dải trên, danh sách trên nền sáng bên dưới. Trong chữ tiêu đề, `*từ khóa*` được đánh dấu bằng màu nhấn của phong cách. Mọi cảnh có `say` và có thể có `bg`: `dark`, `ink`, `blue`, `paper` (vai trò nền theo phong cách, xem 2.3b), `photo` (ảnh mờ, cần `photo`) hoặc mã màu. Trường gốc `look` do `autopost.run` tự điền.
 
 | type | Dùng khi | Trường |
 | --- | --- | --- |
@@ -86,6 +95,8 @@ Gốc JSON: `"template": "studio"`, `series` ("Mẹo thiết kế" hoặc "Chữ
 | `swatches` | Các cặp màu chữ/nền, tự tính tỷ lệ tương phản | `title`, `rows` [{`bg`,`ink`,`label`}], `min` |
 | `tips` | 2 đến 4 mẹo nhanh | `title`, `items` (mỗi ý dưới 40 ký tự), `photo` (nền mờ) |
 | `gallery` | Loạt mẫu đẹp cắt nhanh | `title`, `specs` (2 đến 4 mẫu) |
+| `real` | Ví dụ ngoài đời: 1 ảnh chụp thật to, khoanh và dán nhãn lên ảnh | `photo`, `kicker` (mặc định "Ngoài đời thực"), `title`, `notes` [{`text`, `x`, `y` (0..1 trên ảnh, bỏ trống thì thành nhãn dán dưới ảnh), `r` (cỡ vòng), `at`, `ok` (true xanh, false đỏ)}], `focus` {`x`,`y`,`z`} (phóng dần vào một điểm), `verdict` ("good"/"bad", dấu ✓/✗ lớn) |
+| `collage` | 2 đến 3 ảnh thật dán chồng như ảnh in, mỗi ảnh một nhãn | `kicker`, `title`, `items` [{`photo`, `label` (dưới 26 ký tự), `ok`}] |
 | `cta` | Kết | chỉ `say` |
 
 Mẫu thiết kế `spec`: `kind`, `photo`, `pal` {`bg`,`ink`,`sub`,`accent`,`accentInk`}, `text` (đổi chữ trên mẫu), và các núm.
@@ -108,9 +119,37 @@ Biểu tượng (`icon`): book, bookmark, brush, check, eye, heart, layers, grid
 
 Kiểm tra lời đọc: `python3 render/voice.py <thư mục>/video.json --dry-run`. Từ tiếng Anh hay viết tắt đọc sai thì thêm vào `assets/phat-am.json`.
 
+**Nghe lại bằng máy (bắt buộc trước khi dựng):** `python3 render/nghe_lai.py <thư mục>/video.json` (cần `pip install faster-whisper`). Lệnh tạo giọng từng câu, cho máy nghe lại và in các câu "LỆCH" kèm từ bị đọc khác. Đổi từ bị lệch sang từ khác cùng nghĩa, dễ đọc hơn (ví dụ "hình dán" -> "hình trang trí", "căn thẳng theo lề" -> "thẳng hàng bên trái", "đè" -> "che"), chạy lại tới khi in "Mọi câu máy nghe khớp lời viết". Giọng đã tạo được lưu sẵn, lúc dựng dùng lại nên không tốn thêm Vbee. Giọng mặc định là clone Hoài Anh bản đọc nhanh (`s_cantho_male_nghoaianhdocnhanh_zero_shot_advertise_vc`), do anh/chị chủ kênh chọn ngày 04/12/2026.
+
+**Bộ kiểm thử trước khi xuất bản (bắt buộc, người dùng yêu cầu 05/12/2026):** `python3 render/kiem_thu.py <thư mục bài>` trước khi dựng, và `python3 render/kiem_thu.py <thư mục bài> --video <video.mp4>` sau khi dựng. `autopost/run.py` tự chạy cả hai và không cho tải lên nếu video không khớp `kiem-thu.json`. Bốn bước: (1) soát kịch bản, chặn mọi từ trong `assets/tu-doc-sai.json`, chữ cái đứng riêng, từ tiếng Anh, số dài, câu quá 110 ký tự; (2) nghe từng câu bằng hai bộ nghe máy (wav2vec2 và PhoWhisper), mỗi câu tới 4 bản đọc, giữ bản cả hai cùng khớp; (3) nghe giọng đoạn avatar; (4) soát video thành phẩm. Máy nghe vẫn có thể bỏ sót lỗi dấu thanh (ví dụ "lỗi" đọc thành "lối": cả ba bộ nghe đều đoán đúng theo ngữ cảnh), nên bộ này tạo thêm `nghe-duyet.mp3` và `nghe-duyet.txt` (từng câu có số, sau tiếng bíp) để người duyệt nghe một lượt. Người dùng báo từ nào đọc sai thì thêm ngay vào `assets/tu-doc-sai.json` kèm từ thay thế, để các bài sau tự bị chặn.
+
+**Chọn bản đọc đúng từng tiếng (bắt buộc):** `python3 render/doc_chuan.py <thư mục>/video.json` (cần `pip install torch transformers` bản CPU). Mỗi câu tạo tới 4 bản đọc, máy nghe theo âm (không đoán chữ như Whisper) và giữ bản đúng dấu nhất. Câu nào in "CÒN SAI" thì đổi từ rồi chạy lại, sau đó chạy thêm `nghe_lai.py` để hai bộ nghe soát chéo.
+
+**Hình vẽ minh họa thay ảnh chụp khi ảnh thật bị rối (05/12/2026):** ảnh phố thật dính quá nhiều biển hiệu khác, người dùng muốn quay về hình vẽ. Bài về biển hiệu dùng mẫu vẽ mặt tiền cửa hàng `"spec": {"kind": "store"}` với núm `busy` (nhồi thêm món, số điện thoại, địa chỉ), `far` (nhìn lướt: chữ nhỏ nhòe), `"font": "thin"` (nét mảnh), `pal` (màu biển). Cảnh mở đầu không có ảnh thì đặt `spec` cho cảnh hook để có hình vẽ ở nửa trên. Chữ trên hình phải đúng chính tả và không đè nhau: luôn xem ảnh từng cảnh trước khi dựng.
+
+**Ảnh phải đúng chủ đề:** ưu tiên ảnh Wikimedia Commons theo tên file (`"photo": "commons:<Tên file.jpg>"`), xem lưới ảnh của một thể loại bằng `python3 -m autopost.photos commons "Shops in Hanoi" [trang]`. Không dùng ảnh chỉ "gần gần" chủ đề (ví dụ tô phở cho bài biển hiệu).
+
+**Soát video thành phẩm (bắt buộc trước khi hẹn giờ):** `python3 render/kiem_tra_video.py <video.mp4> --json <thư mục>/video.json --main <số giây phần chính>`. Lệnh đo độ lớn tiếng (chuẩn -14 LUFS, đỉnh dưới -0.5 dBTP), tìm khoảng lặng dài, khung đen, hình đứng yên, độ sáng từng giây, cho máy nghe lại bản trộn cuối, và lưu lưới ảnh `<video>-luoi.jpg` để xem bằng mắt. Phải in "ĐẠT" mới được hẹn giờ.
+
 Kiểm tra hình trước khi hẹn giờ: dựng bằng `--dry-run`, rồi cắt 24 khung hình đều nhau thành một ảnh lưới và xem kỹ: chữ không tràn, không đè nhau, vòng khoanh đúng chỗ, ảnh hợp nội dung, không có 2 khung liền nhau trông giống hệt. Có lỗi thì sửa `video.json` và dựng lại với `--rerender --dry-run` trước khi hẹn giờ.
 
 Mẫu cũ (Artboard, `examples/artboard-*.json`) vẫn chạy được nhưng không dùng cho bài mới.
+
+### 2.5 Câu tóm tắt cho đoạn avatar (bắt buộc)
+
+Cuối mỗi video, trước outro "Bản tin Design24", có một đoạn avatar AI đọc 2 câu: tóm tắt ý chính, rồi kêu gọi theo dõi kênh. Thêm vào gốc `video.json`:
+
+```json
+"avatar": {"recap": "Một tấm ảnh sản phẩm đẹp có thể bị phá hỏng chỉ vì đặt chữ sai chỗ. Đừng bao giờ để chữ đè lên sản phẩm. Phủ một lớp tối mờ, căn chữ thẳng một mép, và mạnh tay bỏ bớt sticker thừa. Khi ảnh có chỗ thở, khách sẽ nhìn đúng vào sản phẩm và giá tiền, và đó mới là lúc họ muốn mua."}
+```
+
+- `recap` 250 đến 300 ký tự, 3 đến 4 câu (cả đoạn avatar khoảng 20 giây), chốt lại vấn đề của bài một cách truyền cảm: nói thẳng cái giá của việc làm sai rồi điều cần làm, như đang nói với một người bạn. Không mở đầu bằng "Tóm lại" hay câu sáo rỗng (người dùng yêu cầu ngày 04/12/2026).
+- Câu kêu gọi theo dõi phải dứt khoát, thúc người xem bấm theo dõi ngay.
+- Câu kêu gọi theo dõi có sẵn (`render/avatar.py`, đổi bằng `avatar.cta` nếu cần).
+- Xem trước lời đọc và thời lượng: `python3 render/avatar.py script <thư mục bài>`. Tạo giọng Vbee: `python3 render/avatar.py voice <thư mục bài>` (ra `avatar-giong.mp3`).
+- Video Topview tải về (`avatar-topview-goc.mp4`) vẽ lại chữ trong ảnh nên chữ bị méo. Luôn chạy `python3 render/lower_third.py <ảnh avatar gốc> avatar-topview-goc.mp4 avatar.mp4`: che vùng băng chữ rồi cho tên, từng dòng, từng logo cắt từ ảnh gốc bật lên lần lượt.
+- Có `avatar.mp4` thì cảnh `cta` cuối bị bỏ khi dựng (avatar đã kêu gọi theo dõi).
+- Khi có `avatar.mp4` (avatar Topview nhép môi theo `avatar-giong.mp3`) cạnh `video.json`, `render/video.sh` tự chèn trước outro. Không có file đó thì video dựng như cũ. Không tự gọi Topview: tốn credit, phải hỏi người dùng.
 
 ## 3. Chú thích
 

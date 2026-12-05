@@ -149,6 +149,25 @@ def pop():
     return y * 0.5
 
 
+def boom():
+    """Tiếng nổ va chạm cho hiệu ứng bùng nổ: tiếng trầm rơi cao độ + tiếng nổ giòn ngắn."""
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    freq = 110 * np.exp(-t * 9) + 42
+    sub = np.sin(2 * np.pi * np.cumsum(freq) / SR) * np.exp(-t * 7)
+    crack = lowpass(rng.normal(0, 1, n), 0.35) * np.exp(-t * 40)
+    y = sub * 0.9 + crack * 0.6
+    return y / np.max(np.abs(y)) * 0.8
+
+
+def sparkle():
+    """Tiếng lấp lánh ngắn cho hạt nhỏ bung ra."""
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    y = sum(np.sin(2 * np.pi * f * t) * np.exp(-t * (14 + k * 4)) for k, f in enumerate([2093, 2637, 3136, 4186]))
+    return y / np.max(np.abs(y)) * 0.35
+
+
 def save(path, data):
     data = np.clip(data, -1, 1)
     pcm = (data * 32767).astype(np.int16)
@@ -166,4 +185,6 @@ if __name__ == "__main__":
     save(out / "music.wav", music())
     save(out / "whoosh.wav", whoosh())
     save(out / "pop.wav", pop())
-    print(f"Đã tạo music.wav, whoosh.wav, pop.wav trong {out}")
+    save(out / "boom.wav", boom())
+    save(out / "sparkle.wav", sparkle())
+    print(f"Đã tạo music.wav, whoosh.wav, pop.wav, boom.wav, sparkle.wav trong {out}")

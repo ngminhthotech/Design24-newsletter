@@ -114,8 +114,19 @@ def main(argv=None):
         # Ảnh minh họa: ghi nhật ký ảnh đã dùng cạnh thư mục bài để các video sau không lặp ảnh
         os.environ.setdefault("PHOTO_LOG", str(folder.parent.parent / "anh-da-dung.tsv"))
         os.environ["PHOTO_TAG"] = folder.name
-        args = [ROOT / "render" / "video.sh", folder / "video.json", video] + ([] if a.no_voice else ["--voice"])
+        # Có đoạn avatar AI (avatar.mp4) thì bỏ cảnh "cta" cuối, vì avatar đã kêu gọi theo dõi (người dùng yêu cầu 04/12/2026)
+        src = folder / "video.json"
+        if (folder / "avatar.mp4").exists() and spec.get("scenes") and spec["scenes"][-1].get("type") == "cta":
+            spec = {**spec, "scenes": spec["scenes"][:-1]}
+            src = folder / ".video-render.json"
+            src.write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
+        # Bộ kiểm thử (render/kiem_thu.py, người dùng yêu cầu 05/12/2026): soát kịch bản và nghe từng câu trước khi dựng
+        if not a.no_voice:
+            sh(sys.executable, ROOT / "render" / "kiem_thu.py", folder, "--json", src)
+        args = [ROOT / "render" / "video.sh", src, video] + ([] if a.no_voice else ["--voice"])
         sh(*args)
+        if not a.no_voice:
+            sh(sys.executable, ROOT / "render" / "kiem_thu.py", folder, "--json", src, "--video", video)
     files = {"fb": folder / "video-fb-yt.mp4", "tt": folder / "video-tiktok.mp4"}
     compress(video, files["fb"], "28", "1.0M")
     compress(video, files["tt"], "30", "0.7M")
@@ -125,6 +136,11 @@ def main(argv=None):
         print(json.dumps({"ok": True, **result}, ensure_ascii=False))
         return 0
 
+    sys.path.insert(0, str(ROOT / "render"))
+    import kiem_thu
+
+    if not kiem_thu.da_dat(folder, video):
+        raise SystemExit("Video chưa qua bộ kiểm thử (render/kiem_thu.py <thư mục> --video video.mp4): không đăng.")
     sub = folder.name
     urls = media.publish([files["fb"], files["tt"]], sub, repo_dir=ROOT)
     url_fb, url_tt = urls[files["fb"].name], urls[files["tt"].name]

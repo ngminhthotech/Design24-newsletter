@@ -1,0 +1,17 @@
+{
+  "_ghi_chu": "Từ giọng Vbee (clone Hoài Anh) hay đọc sai hoặc nghe không rõ. render/kiem_thu.py chặn kịch bản có các từ này trong lời đọc (trường say). Mỗi lần người dùng báo một từ đọc sai, thêm vào đây kèm từ thay thế và ngày báo. Máy nghe không bắt được lỗi dấu thanh kiểu 'lỗi' -> 'lối' (3 bộ nghe đều đoán theo ngữ cảnh), nên danh sách này là lớp chặn chính cho các lỗi đó.",
+  "tu": {
+    "lỗi": {"thay": "sai lầm, điều sai, chỗ sai", "ly_do": "đọc thành 'lối' (người dùng báo 05/12/2026)"},
+    "tương phản": {"thay": "khác hẳn, nổi bật trên", "ly_do": "đọc thành 'tường phản' (máy nghe 04/12/2026)"},
+    "nhòe": {"thay": "mờ đi", "ly_do": "đọc thành 'nhề' (máy nghe 04/12/2026)"},
+    "ba giây": {"thay": "vài giây", "ly_do": "đọc thành 'bà dây' (máy nghe 04/12/2026)"},
+    "chừng": {"thay": "khoảng", "ly_do": "đọc thành 'trừng' (máy nghe 04/12/2026)"},
+    "mấy": {"thay": "vài", "ly_do": "đọc thành 'máy' (máy nghe 04/12/2026)"},
+    "shop": {"thay": "cửa hàng", "ly_do": "từ tiếng Anh, đọc ngọng (người dùng báo 04/12/2026)"},
+    "sticker": {"thay": "hình trang trí", "ly_do": "từ tiếng Anh (người dùng báo 04/12/2026)"},
+    "font": {"thay": "kiểu chữ", "ly_do": "từ tiếng Anh"},
+    "mười phân": {"thay": "mười xăng ti mét", "ly_do": "người dùng báo khó nghe (04/12/2026)"},
+    "đè": {"thay": "che", "ly_do": "đọc không rõ (04/12/2026)"},
+    "nhớ kỹ": {"thay": "ghi nhớ", "ly_do": "đọc thành 'nhớ kỷ nhe' (máy nghe 05/12/2026)"}
+  }
+}
