@@ -14,7 +14,10 @@ Câu nào bản tốt nhất vẫn còn tiếng sai thì in "CÒN SAI" kèm ti�
 rồi chạy lại. Trả về mã 1 nếu còn câu sai.
 Giọng miền Nam (giọng clone Hoài Anh) đọc "gi" như "d", "v" như "d", cuối "n" như "ng", cuối "t" như "c":
 những chỗ đó không tính là sai.
-Cần: pip install torch transformers (bản CPU), lần đầu tải mô hình khoảng 400 MB.
+Hai bộ nghe phải cùng khớp: wav2vec2 (nghe theo âm) và PhoWhisper (Whisper huấn luyện riêng cho tiếng Việt, VinAI).
+Lưu ý: cả hai vẫn đoán theo ngữ cảnh nên có thể bỏ sót lỗi dấu thanh (ví dụ "lỗi" đọc thành "lối"):
+những từ giọng hay đọc sai được chặn từ kịch bản bằng assets/tu-doc-sai.json (render/kiem_thu.py).
+Cần: pip install torch transformers (bản CPU), lần đầu tải mô hình khoảng 1 GB.
 """
 
 import argparse
@@ -32,10 +35,11 @@ sys.path.insert(0, str(ROOT / "render"))
 import voice as V  # noqa: E402
 
 MODEL = "nguyenvulebinh/wav2vec2-base-vietnamese-250h"
+MODEL2 = "vinai/PhoWhisper-small"
 TONES = {"̀": "huyền", "́": "sắc", "̃": "ngã", "̉": "hỏi", "̣": "nặng"}
 ONSET = [("gi", "d"), ("v", "d"), ("tr", "ch"), ("s", "x"), ("r", "d"), ("qu", "w"), ("ngh", "ng"), ("gh", "g"), ("k", "c")]
 CODA = [("nh", "n"), ("ng", "n"), ("ch", "t"), ("c", "t")]
-ALIKE = {"dầy": "dày", "giây": "dây", "giày": "dày"}
+ALIKE = {"dầy": "dày", "giây": "dây", "giày": "dày", "đì": "đi"}  # "đì" trong "Đì sai" (Design): máy nghe hay ghi "đi"
 
 
 def syllable(w):
@@ -56,8 +60,13 @@ def syllable(w):
 
 
 def words(t):
+    from nghe_lai import num_words
+
     t = unicodedata.normalize("NFC", t.lower())
-    t = re.sub(r"(\d+)", lambda m: " " + m.group() + " ", t)
+    t = re.sub(r"(\d+)\s*cm\b", r"\1 xăng ti mét", t)
+    t = re.sub(r"xăng[\s-]*ti[\s-]*mét", "xăng ti mét", t)
+    t = re.sub(r"(\d+)\s*m\b", r"\1 mét", t)
+    t = re.sub(r"\d+", lambda m: " " + (num_words(m.group()) if len(m.group()) <= 2 else m.group()) + " ", t)
     return re.sub(r"[^\w\s]", " ", t).split()
 
 
@@ -80,14 +89,37 @@ class Ear:
         self.proc = Wav2Vec2Processor.from_pretrained(MODEL)
         self.model = Wav2Vec2ForCTC.from_pretrained(MODEL).eval()
 
-    def hear(self, f):
+        self.asr2 = None
+
+    @staticmethod
+    def load(f):
         import numpy as np
 
         raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(f), "-f", "s16le", "-ac", "1", "-ar", "16000", "-"], capture_output=True, check=True).stdout
-        a = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+        return np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+
+    def hear(self, f):
+        a = self.load(f)
         with self.torch.no_grad():
             ids = self.model(self.proc(a, sampling_rate=16000, return_tensors="pt").input_values).logits.argmax(-1)
         return self.proc.batch_decode(ids)[0]
+
+    def hear2(self, f):
+        """Bộ nghe thứ hai: PhoWhisper."""
+        if self.asr2 is None:
+            import warnings
+
+            from transformers import pipeline
+
+            warnings.filterwarnings("ignore")
+            self.asr2 = pipeline("automatic-speech-recognition", model=MODEL2, device=-1)
+        return self.asr2({"raw": self.load(f), "sampling_rate": 16000})["text"]
+
+    def check(self, want, f):
+        """Chấm một bản đọc bằng cả hai bộ nghe: trả về (máy nghe 1, máy nghe 2, các tiếng lệch)."""
+        h1, h2 = self.hear(f), self.hear2(f)
+        d = diff(want, h1) + [x for x in diff(want, h2) if x not in diff(want, h1)]
+        return h1, h2, d
 
 
 def main(argv=None):
@@ -107,8 +139,15 @@ def main(argv=None):
         for x in V._sentences(line):
             key = hashlib.md5(f"{x}|{voice}|{a.speed}".encode()).hexdigest()[:16]
             f, mark = cache / f"{key}.mp3", cache / f"{key}.chuan.json"
-            if mark.exists():
-                best = json.loads(mark.read_text(encoding="utf-8"))
+            best = json.loads(mark.read_text(encoding="utf-8")) if mark.exists() else None
+            if best and best.get("v") != 2:
+                # Lần chấm cũ chỉ dùng một bộ nghe: chấm lại bản đã chọn bằng cả hai
+                h1, h2, d = ear.check(x, f)
+                best = {**best, "heard": h1, "heard2": h2, "diff": d, "v": 2}
+                if d:
+                    best = None  # bản cũ không qua bộ nghe thứ hai: tạo và chấm lại các bản
+            if best:
+                mark.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
             else:
                 best = None
                 for k in range(a.takes):
@@ -118,10 +157,9 @@ def main(argv=None):
                             shutil.copy(f, t)
                         else:
                             V.tts(x, voice, t, a.speed)
-                    heard = ear.hear(t)
-                    d = diff(x, heard)
+                    heard, heard2, d = ear.check(x, t)
                     if best is None or len(d) < len(best["diff"]):
-                        best = {"take": k, "heard": heard, "diff": d}
+                        best = {"take": k, "heard": heard, "heard2": heard2, "diff": d, "v": 2}
                     if not d:
                         break
                 shutil.copy(cache / f"{key}.take{best['take']}.mp3", f)
@@ -130,7 +168,8 @@ def main(argv=None):
             bad += bool(best["diff"])
             print(f"[{i}] {status} (bản {best['take'] + 1}) {x}")
             if best["diff"]:
-                print(f"      máy nghe: {best['heard']}")
+                print(f"      máy nghe 1: {best['heard']}")
+                print(f"      máy nghe 2: {best.get('heard2', '')}")
                 for w, h in best["diff"]:
                     print(f"      viết '{w}' -> đọc '{h}'")
     print("Mọi câu đọc đúng từng tiếng." if not bad else f"{bad} câu còn tiếng đọc lệch: đổi từ rồi chạy lại.")
