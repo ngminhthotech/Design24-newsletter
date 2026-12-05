@@ -103,7 +103,7 @@ def make_voice(folder):
         files.append(f)
     concat(files, out)
     for f in files:
-        f.unlink()
+        f.unlink(missing_ok=True)
     d = vb.duration(out)
     (folder / "avatar-loi.txt").write_text(f"{recap}\n{cta}\n", encoding="utf-8")
     print(f"  Giọng: {out} ({d:.1f} giây, Topview Avatar 4 khoảng {d * TOPVIEW_PER_SEC:.2f} credit)")
