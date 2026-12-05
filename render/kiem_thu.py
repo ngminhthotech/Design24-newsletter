@@ -39,6 +39,8 @@ import voice as V  # noqa: E402
 
 BAD = json.loads((ROOT / "assets" / "tu-doc-sai.json").read_text(encoding="utf-8"))["tu"]
 MAX_SENT = 110  # ký tự mỗi câu
+# Câu nhử kiểu văn viết, người dùng không thích (05/12/2026): ưu tiên văn nói tự nhiên
+TEASER = re.compile(r"(ít (ai|người) (để ý|biết|chú ý))|(hay bị bỏ qua)|(bị bỏ qua nhất)|(cuối cùng (ít|hay))", re.I)
 VI = set("aăâbcdđeêghiklmnoôơpqrstuưvxy")
 
 
@@ -66,6 +68,9 @@ def soat_kich_ban(spec):
                 out.append(f"{where}: chữ cái đứng riêng '{tok}' (giọng đọc thành 'bê', 'xê'...), viết lại câu")
             elif tok.isascii() and tok.isalpha() and len(tok) > 2 and re.search(r"[fjwz]|[^aeiouy]{3}", tok):
                 out.append(f"{where}: từ '{tok}' có vẻ là tiếng Anh, thay bằng từ Việt hoặc thêm vào assets/phat-am.json")
+        m = TEASER.search(say)
+        if m:
+            out.append(f"{where}: câu nhử kiểu văn viết '{m.group(0)}', người dùng không thích: nói thẳng bằng văn nói")
         for x in V._sentences(say):
             if len(x) > MAX_SENT:
                 out.append(f"{where}: câu dài {len(x)} ký tự (tối đa {MAX_SENT}), tách đôi: {x[:60]}...")

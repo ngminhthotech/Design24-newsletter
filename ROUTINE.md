@@ -39,6 +39,7 @@ Người xem là người mới học thiết kế, sinh viên, chủ shop nhỏ
 - **Ưu tiên ảnh chụp ngoài đời thật** (người dùng yêu cầu ngày 04/12/2026): biển hiệu, menu quán, tủ kính cửa hàng, poster dán tường, bao bì sản phẩm thật. Người xem tin một mẹo hơn khi thấy nó ở ngoài đời. Mỗi video có ít nhất 2 cảnh ảnh thực tế (`real` hoặc `collage`, mục 2.4), đặt xen giữa các cảnh mẫu thiết kế, không dồn một chỗ.
 - **Ví dụ gần gũi với đời sống Việt Nam**: menu quán, bài đăng bán hàng Facebook/Shopee, poster sự kiện ở trường, slide thuyết trình, danh thiếp, ảnh bìa YouTube. Tự viết chữ trên mẫu (tên quán, sản phẩm, giá bằng đồng) cho khớp câu chuyện của bài, không dùng chữ mặc định.
 - **Lời đọc như nói chuyện**: xưng "bạn", một ý mỗi cảnh, có con số cụ thể, tránh giọng sách giáo khoa và câu thừa.
+- **Ưu tiên văn nói, không dùng văn viết** (người dùng yêu cầu 05/12/2026): nói như đang trò chuyện với khách, câu ngắn, từ thường ngày. Không dùng câu nhử kiểu "lỗi cuối cùng ít người để ý", "điểm thứ ba hay bị bỏ qua nhất": nghe không hay. Bộ kiểm thử (`render/kiem_thu.py`) chặn các cụm này.
 - **Lời đọc rõ nghĩa, dễ đọc** (người dùng phàn nàn đọc sai, đọc ngọng, câu tối nghĩa ngày 04/12/2026):
   - Mỗi câu đủ chủ ngữ, vị ngữ, nghe một lần là hiểu. Không viết câu cụt kiểu "Bước 1:", "Bước 3 ít shop làm:". Viết "Bước ba, bước mà nhiều người hay bỏ qua, là bớt đồ trang trí."
   - Không dùng từ tiếng Anh trong lời đọc: shop -> cửa hàng, sticker -> hình trang trí, font/phông -> kiểu chữ, layout -> bố cục, sale -> giảm giá. Chữ trên hình vẫn có thể giữ (không đọc).
