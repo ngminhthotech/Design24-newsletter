@@ -42,6 +42,9 @@ CODA = [("nh", "n"), ("ng", "n"), ("ch", "t"), ("c", "t")]
 ALIKE = {"dầy": "dày", "giây": "dây", "giày": "dày", "đì": "đi"}  # "đì" trong "Đì sai" (Design): máy nghe hay ghi "đi"
 
 
+BRAND_HEARD = re.compile(r"\bvi(?:nh)?\s*na\s*m?\s*m+\s*(?:iêu|ieu|iu|io|in|ilk|il|ưu|u|ư)\b")
+
+
 def syllable(w):
     """Tách một tiếng thành (phần chữ đã gộp các âm miền Nam đọc giống nhau, dấu thanh)."""
     w = ALIKE.get(w, w)
@@ -74,6 +77,9 @@ def diff(want, heard):
     """Các tiếng bị đọc lệch: [(viết, nghe)]."""
     import difflib
 
+    # Tên thương hiệu nước ngoài: máy nghe tách thành nhiều tiếng theo cách đọc Việt ("Vinamilk" -> "vi na miu")
+    heard = BRAND_HEARD.sub("vinamilk", unicodedata.normalize("NFC", heard.lower()))
+    heard = re.sub(r"\bluego\b", "lô gô", heard)
     a, b = words(want), words(heard)
     sa, sb = [syllable(x) for x in a], [syllable(x) for x in b]
     sm = difflib.SequenceMatcher(a=sa, b=sb, autojunk=False)
@@ -146,6 +152,10 @@ def main(argv=None):
                 best = {**best, "heard": h1, "heard2": h2, "diff": d, "v": 2}
                 if d:
                     best = None  # bản cũ không qua bộ nghe thứ hai: tạo và chấm lại các bản
+            if best and best.get("diff"):
+                # Luật so khớp có thể đã nới (tên thương hiệu, cách máy nghe ghi): chấm lại từ lời đã nghe
+                d = diff(x, best.get("heard", "")) + [p for p in diff(x, best.get("heard2", "")) if p not in diff(x, best.get("heard", ""))]
+                best = {**best, "diff": d}
             if best:
                 mark.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
             else:

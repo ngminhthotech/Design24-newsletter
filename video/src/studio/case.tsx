@@ -63,7 +63,7 @@ const gridDims = (g: CaseGrid) => {
 };
 const gridCell = (g: CaseGrid, w: number, h: number) => {
   const { cols, rows, gap } = gridDims(g);
-  return Math.min(260, (w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows);
+  return Math.min(gridDims(g).n === 1 ? 820 : gridDims(g).n <= 3 ? 520 : 260, (w - gap * (cols - 1)) / cols, (h - gap * (rows - 1)) / rows);
 };
 const gridH = (g: CaseGrid, w: number, h: number) => {
   const { rows, gap } = gridDims(g);
@@ -112,8 +112,8 @@ export const Case: React.FC<SceneProps<CaseScene>> = ({ s, vd }) => {
   const textH = s.lines.reduce((a, l) => a + wrapRows(l), 0) * FS * LH + (s.lines.length - 1) * 10;
   const mW = W - 140;
   const avail = BOTTOM - TOP - 60 - kH - textH - 70 - (s.note ? 90 : 0);
-  const PANEL = Math.min((s.pair?.length ?? 1) === 1 ? 660 : 400, (avail - 40) / Math.max(1, s.pair?.length ?? 1));
-  const photoB = s.photo ? photoBox(Math.min(1.25, Math.max(0.8, a0)), mW, Math.min(avail, 1000) - 28) : null;
+  const PANEL = Math.min((s.pair?.length ?? 1) === 1 ? 660 : 520, (avail - 40) / Math.max(1, s.pair?.length ?? 1));
+  const photoB = s.photo ? photoBox(Math.min(1.4, Math.max(0.8, a0)), mW, Math.min(avail, 1000) - 28) : null;
   const mH = s.photo && photoB ? photoB.h + 28 : s.pair ? s.pair.length * PANEL + (s.pair.length - 1) * 40 : s.grid ? gridH(s.grid, mW, Math.min(avail, 1000)) : 0;
   // Cả khối (chữ + tư liệu) đặt giữa màn hình theo chiều dọc
   const groupH = kH + textH + 70 + mH + (s.note ? 90 : 0);
@@ -142,7 +142,7 @@ export const Case: React.FC<SceneProps<CaseScene>> = ({ s, vd }) => {
           return (
             <div key={i} style={{ position: "relative", width: mW, height: ph, borderRadius: 28, background: "#fff", border: `4px solid ${p.ok === undefined ? "#E4E3DD" : p.ok ? GREEN : RED}`, boxShadow: "0 18px 40px rgba(0,0,0,.10)", display: "flex", alignItems: "center", justifyContent: "center", opacity: Math.min(1, sp * 1.5), translate: `0 ${(1 - sp) * 40}px` }}>
               <div style={{ marginTop: -30 }}>
-                <Grid g={{ ...p, tile: p.tile ?? false }} w={mW - 160} h={ph - 130} at={at} />
+                <Grid g={{ ...p, tile: p.tile ?? false }} w={mW - 160} h={ph - 90} at={at} />
               </div>
               {p.label && <Tag text={p.label} ok={p.ok} />}
             </div>
