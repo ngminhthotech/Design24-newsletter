@@ -43,7 +43,7 @@ export const PhotoCard: React.FC<{ src: string; w: number; h: number; border?: n
   return (
     <div style={{ position: "relative", width: w + border * 2, height: h + border * 2, background: "#fff", padding: border, borderRadius: Math.min(look.radius, 26) + 4, boxShadow: "0 30px 60px rgba(0,0,0,.28), 0 6px 14px rgba(0,0,0,.15)", ...style }}>
       <div style={{ position: "relative", width: w, height: h, overflow: "hidden", borderRadius: Math.min(look.radius, 26) }}>
-        <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", transformOrigin: `${fx * 100}% ${fy * 100}%`, scale: String(z) }} />
+        <Img src={staticFile(src)} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: `${fx * 100}% ${fy * 100}%`, transformOrigin: `${fx * 100}% ${fy * 100}%`, scale: String(z) }} />
         {children}
         {/* Ghi công tác giả nằm trong góc ảnh, không chiếm chỗ của phụ đề */}
         <Credit text={credit} style={{ right: 12, bottom: 8, fontSize: 16, maxWidth: w - 24, overflow: "hidden", textOverflow: "ellipsis" }} />

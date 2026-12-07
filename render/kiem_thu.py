@@ -26,6 +26,7 @@ báo số câu đọc sai; thêm từ sai vào assets/tu-doc-sai.json rồi vi�
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -176,7 +177,9 @@ def main(argv=None):
     subprocess.run([sys.executable, str(ROOT / "render" / "voice.py"), str(src), "--out", str(props)], check=True, stdout=subprocess.DEVNULL)
     # Chỉ so lời đọc ở phần nội dung chính: đoạn avatar (đã soát ở bước 3) và outro không có trong kịch bản
     total = V.duration(Path(a.video))
-    tail = sum(V.duration(x) for x in (folder / "avatar.mp4", ROOT / "assets" / "outro-d24.mp4") if x.exists())
+    # Đoạn avatar/outro chỉ trừ khi video có ghép (NO_AVATAR=1 / NO_OUTRO=1 giống render/video.sh)
+    parts = ([] if os.environ.get("NO_AVATAR") else [folder / "avatar.mp4"]) + ([] if os.environ.get("NO_OUTRO") else [ROOT / "assets" / "outro-d24.mp4"])
+    tail = sum(V.duration(x) for x in parts if x.exists())
     r = subprocess.run([sys.executable, str(ROOT / "render" / "kiem_tra_video.py"), a.video, "--json", str(props), "--main", f"{total - tail:.2f}"], text=True, capture_output=True)
     print(r.stdout[-3000:])
     if r.returncode != 0:
