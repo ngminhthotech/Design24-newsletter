@@ -212,7 +212,7 @@ def resolve_voice(voice):
 
 
 # Nghỉ sau mỗi câu (giây), theo dấu kết câu: người dùng muốn ngắt nghỉ, nhịp câu tự nhiên hơn (04/12/2026)
-PAUSE = {".": 0.32, "!": 0.3, "?": 0.5, "": 0.25}
+PAUSE = {".": 0.45, "!": 0.42, "?": 0.55, "": 0.3}  # 07/12/2026: người dùng muốn nhịp ngắt nghỉ rõ hơn
 # Chỉ tách ở cuối câu thật (. ! ?). Không tách ở dấu hai chấm: đoạn quá ngắn như "Bước 1:" đọc riêng bị méo giọng.
 SENT = re.compile(r"(?<=[.!?])\s+(?=\S)")
 SHORT = 12  # câu ngắn hơn chừng này ký tự thì gộp với câu sau (giữ được "Ba, hai, một." để đếm ngược)

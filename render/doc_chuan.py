@@ -36,13 +36,13 @@ import voice as V  # noqa: E402
 
 MODEL = "nguyenvulebinh/wav2vec2-base-vietnamese-250h"
 MODEL2 = "vinai/PhoWhisper-small"
-TONES = {"̀": "huyền", "́": "sắc", "̃": "ngã", "̉": "hỏi", "̣": "nặng"}
+TONES = {"̀": "huyền", "́": "sắc", "̃": "hỏi", "̉": "hỏi", "̣": "nặng"}  # giọng miền Nam đọc ngã như hỏi
 ONSET = [("gi", "d"), ("v", "d"), ("tr", "ch"), ("s", "x"), ("r", "d"), ("qu", "w"), ("ngh", "ng"), ("gh", "g"), ("k", "c")]
 CODA = [("nh", "n"), ("ng", "n"), ("ch", "t"), ("c", "t")]
 ALIKE = {"dầy": "dày", "giây": "dây", "giày": "dày", "đì": "đi"}  # "đì" trong "Đì sai" (Design): máy nghe hay ghi "đi"
 
 
-BRAND_HEARD = re.compile(r"\bvi(?:nh)?\s*na\s*m?\s*m+\s*(?:iêu|ieu|iu|io|in|ilk|il|ưu|u|ư)\b")
+BRAND_HEARD = re.compile(r"\b(?:vi|ghi)(?:nh)?\s*na\s*m?\s*m+\s*(?:iêu|ieu|iu|io|in|ilk|il|ưu|u|ư)\b")
 
 
 def syllable(w):
@@ -66,6 +66,8 @@ def words(t):
     from nghe_lai import num_words
 
     t = unicodedata.normalize("NFC", t.lower())
+    so = "không một hai ba bốn năm sáu bảy tám chín".split()
+    t = re.sub(r"\b20(\d)(\d)\b", lambda m: f" hai không {so[int(m.group(1))]} {so[int(m.group(2))]} ", t)
     t = re.sub(r"(\d+)\s*cm\b", r"\1 xăng ti mét", t)
     t = re.sub(r"xăng[\s-]*ti[\s-]*mét", "xăng ti mét", t)
     t = re.sub(r"(\d+)\s*m\b", r"\1 mét", t)
@@ -121,17 +123,32 @@ class Ear:
             self.asr2 = pipeline("automatic-speech-recognition", model=MODEL2, device=-1)
         return self.asr2({"raw": self.load(f), "sampling_rate": 16000})["text"]
 
+    def hear3(self, f):
+        """Bộ nghe thứ ba: Whisper medium. Bắt được lỗi dấu thanh mà hai bộ kia bỏ qua
+        ("cũ" đọc thành "cẩu", "cả mạng" thành "cảm ơn"), người dùng báo ngày 07/12/2026."""
+        if getattr(self, "asr3", None) is None:
+            from faster_whisper import WhisperModel
+
+            self.asr3 = WhisperModel(V.os.environ.get("WHISPER_MODEL", "medium"), device="cpu", compute_type="int8")
+        segs, _ = self.asr3.transcribe(self.load(f), language="vi", beam_size=5)
+        return " ".join(x.text for x in segs).strip()
+
     def check(self, want, f):
-        """Chấm một bản đọc bằng cả hai bộ nghe: trả về (máy nghe 1, máy nghe 2, các tiếng lệch)."""
-        h1, h2 = self.hear(f), self.hear2(f)
-        d = diff(want, h1) + [x for x in diff(want, h2) if x not in diff(want, h1)]
-        return h1, h2, d
+        """Chấm một bản đọc bằng ba bộ nghe: trả về (máy nghe 1, máy nghe 2 + 3, các tiếng lệch)."""
+        h1, h2, h3 = self.hear(f), self.hear2(f), self.hear3(f)
+        # Whisper (bắt dấu thanh tốt nhất) phải khớp; hai bộ còn lại chỉ cần một bộ khớp
+        # (mỗi bộ hay nghe nhầm riêng một kiểu, ví dụ "hộp" thành "hột").
+        d1, d2, d3 = diff(want, h1), diff(want, h2), diff(want, h3)
+        d = list(d3)
+        if d1 and d2:
+            d += [x for x in d1 + d2 if x not in d]
+        return h1, f"{h2} | {h3}", d
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(prog="render/doc_chuan.py")
     p.add_argument("json")
-    p.add_argument("--takes", type=int, default=4)
+    p.add_argument("--takes", type=int, default=6)
     p.add_argument("--voice", default=V.os.environ.get("VBEE_VOICE", V.DEFAULT_VOICE))
     p.add_argument("--speed", type=float, default=float(V.os.environ.get("VBEE_SPEED", V.DEFAULT_SPEED)))
     a = p.parse_args(argv)
@@ -146,15 +163,22 @@ def main(argv=None):
             key = hashlib.md5(f"{x}|{voice}|{a.speed}".encode()).hexdigest()[:16]
             f, mark = cache / f"{key}.mp3", cache / f"{key}.chuan.json"
             best = json.loads(mark.read_text(encoding="utf-8")) if mark.exists() else None
-            if best and best.get("v") != 2:
+            if best and best.get("v") != 3:
                 # Lần chấm cũ chỉ dùng một bộ nghe: chấm lại bản đã chọn bằng cả hai
                 h1, h2, d = ear.check(x, f)
-                best = {**best, "heard": h1, "heard2": h2, "diff": d, "v": 2}
+                best = {**best, "heard": h1, "heard2": h2, "diff": d, "v": 3}
                 if d:
                     best = None  # bản cũ không qua bộ nghe thứ hai: tạo và chấm lại các bản
             if best and best.get("diff"):
                 # Luật so khớp có thể đã nới (tên thương hiệu, cách máy nghe ghi): chấm lại từ lời đã nghe
-                d = diff(x, best.get("heard", "")) + [p for p in diff(x, best.get("heard2", "")) if p not in diff(x, best.get("heard", ""))]
+                hs = [best.get("heard", "")] + best.get("heard2", "").split(" | ")
+                if len(hs) == 3:
+                    d1, d2, d3 = (diff(x, h) for h in hs)
+                    d = list(d3) + ([p for p in d1 + d2 if p not in d3] if d1 and d2 else [])
+                else:
+                    d = []
+                    for h in hs:
+                        d += [p for p in diff(x, h) if p not in d]
                 best = {**best, "diff": d}
             if best:
                 mark.write_text(json.dumps(best, ensure_ascii=False), encoding="utf-8")
@@ -169,7 +193,7 @@ def main(argv=None):
                             V.tts(x, voice, t, a.speed)
                     heard, heard2, d = ear.check(x, t)
                     if best is None or len(d) < len(best["diff"]):
-                        best = {"take": k, "heard": heard, "heard2": heard2, "diff": d, "v": 2}
+                        best = {"take": k, "heard": heard, "heard2": heard2, "diff": d, "v": 3}
                     if not d:
                         break
                 shutil.copy(cache / f"{key}.take{best['take']}.mp3", f)
