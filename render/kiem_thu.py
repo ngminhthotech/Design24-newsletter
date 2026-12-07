@@ -154,6 +154,12 @@ def main(argv=None):
     if doc_chuan.main([str(src)]) != 0:
         print("KHÔNG ĐẠT: còn câu đọc lệch. Đổi từ rồi chạy lại.")
         return 1
+    print("== Bước 2b: nghe cả bài liền một mạch")
+    import nghe_ca_bai
+
+    if nghe_ca_bai.main([str(src)]) != 0:
+        print("KHÔNG ĐẠT: nghe liền mạch còn tiếng lệch. Đổi từ rồi chạy lại.")
+        return 1
 
     print("== Bước 3: đoạn avatar")
     loi = nghe_avatar(folder, doc_chuan.Ear())
