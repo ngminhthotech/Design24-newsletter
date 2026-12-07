@@ -1,3 +1,4 @@
+import type { CaseScene } from "./case";
 import React from "react";
 import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { BODY } from "../artboard/fonts";
@@ -38,7 +39,7 @@ export type CtaScene = SceneBase & { type: "cta" };
 export type PhotoNote = { text: string; x?: number; y?: number; r?: number; at?: number; ok?: boolean };
 export type RealScene = SceneBase & { type: "real"; photo: string; kicker?: string; title?: string; notes?: PhotoNote[]; focus?: { x: number; y: number; z?: number }; verdict?: "good" | "bad" };
 export type CollageScene = SceneBase & { type: "collage"; title?: string; kicker?: string; items: { photo: string; label?: string; ok?: boolean }[] };
-export type StudioScene = HookScene | ShowScene | SplitScene | QuizScene | BigScene | SwatchScene | StatScene | TipsScene | GalleryScene | CtaScene | RealScene | CollageScene;
+export type StudioScene = CaseScene | HookScene | ShowScene | SplitScene | QuizScene | BigScene | SwatchScene | StatScene | TipsScene | GalleryScene | CtaScene | RealScene | CollageScene;
 export type SceneProps<S> = { s: S; vd: number; dur: number; sources?: string[]; accent: string };
 
 export const useSp = (delay: number, damping = 14, stiffness = 170) => {

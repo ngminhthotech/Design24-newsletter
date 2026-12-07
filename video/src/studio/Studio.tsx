@@ -14,6 +14,7 @@ import { Big, Cta, Gallery, Hook, Quiz, type SceneProps, SeedContext, Show, Spli
 import { getLook, headStyle, type Look, LookContext, type Role, type TransitionName } from "./looks";
 import { type PhotoInfo, PhotoInfoContext } from "./photo";
 import { Collage, Real } from "./real";
+import { Case } from "./case";
 import { Burst, Glint, shakeAt, SpeedLines } from "./fx";
 import { random } from "remotion";
 
@@ -52,7 +53,7 @@ const lines = (d: StudioData) =>
     const parts: VoicePart[] | undefined = v?.parts;
     return v ? { text: v.text, dur: v.dur, src: v.src as string | undefined, parts } : { text: s.say, dur: Math.max(2, s.say.length / CPS), src: undefined, parts: undefined };
   });
-const MIN: Record<StudioScene["type"], number> = { hook: 70, show: 110, split: 100, quiz: 120, big: 75, swatches: 110, stat: 90, tips: 110, gallery: 90, cta: 110, real: 100, collage: 100 };
+const MIN: Record<StudioScene["type"], number> = { hook: 70, show: 110, split: 100, quiz: 120, big: 75, swatches: 110, stat: 90, tips: 110, gallery: 90, cta: 110, real: 100, collage: 100, case: 90 };
 // Cảnh cuối dài thêm 15 khung (trước đây 15 khung này để trống thành khung đen trước outro)
 const durations = (d: StudioData) => lines(d).map((l, i) => Math.max(MIN[d.scenes[i].type], DELAY + Math.ceil(l.dur * FPS) + T + 6) + (i === d.scenes.length - 1 ? 15 : 0));
 export const studioTotalFrames = (d: StudioData) => durations(d).reduce((a, x) => a + x, 0) - (d.scenes.length - 1) * T;
@@ -228,6 +229,7 @@ const scene = (s: StudioScene, p: Omit<SceneProps<StudioScene>, "s">, topic: str
     case "cta": return <Cta {...p} s={s} topic={topic} />;
     case "real": return <Real {...p} s={s} />;
     case "collage": return <Collage {...p} s={s} />;
+    case "case": return <Case {...p} s={s} />;
   }
 };
 

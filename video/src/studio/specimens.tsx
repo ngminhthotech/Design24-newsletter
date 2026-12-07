@@ -112,7 +112,7 @@ const fam = (s: Spec, role: "title" | "sub" | "button" | "kicker") => {
   const f = s.font ?? "head";
   if (f === "mixed") return { title: SERIF, sub: "'Comic Sans MS', cursive", button: HEAD, kicker: "monospace" }[role];
   if (role === "sub") return f === "serif" ? SERIF : BODY;
-  return { head: HEAD, sans: BODY, serif: SERIF }[f];
+  return ({ head: HEAD, sans: BODY, serif: SERIF, thin: BODY } as Record<string, string>)[f];
 };
 const photoSrc = (p?: string) => (p ? (p.startsWith("http") ? p : staticFile(p)) : undefined);
 const Photo: React.FC<{ src?: string; style?: React.CSSProperties; pos?: string }> = ({ src, style, pos = "center" }) =>

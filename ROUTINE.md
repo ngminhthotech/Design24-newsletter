@@ -171,3 +171,5 @@ Lệnh này tự tạo giọng Vbee (giọng clone Hoài Anh bản quảng cáo,
 - Thêm vào `D/da-dang.md` một dòng: ngày, giờ, chủ đề, dạng video, kiểu mở đầu, loại mẫu chính, phong cách (`look` trong `video.json` sau khi dựng) để bài sau chọn khác.
 - Báo cáo `D/bao-cao/<ngày>.md`: 2 chủ đề, nguồn, đường dẫn video, id bài Buffer từng kênh, lỗi nếu có. Kênh lỗi thì thử lại tối đa 2 lần rồi ghi lỗi, không đăng trùng.
 - Mỗi tuần một lần (thứ Hai) chạy `python3 -m autopost.insights` nếu có, ghi lượt xem để chọn chủ đề tốt hơn.
+
+**Cảnh "case" (phân tích thiết kế, từ 07/12/2026):** nền trắng, chữ đen hiện dần từng dòng theo lời đọc (ý chính `*in đậm*`), bên dưới là tư liệu thật: `grid` (lưới biểu tượng, ví dụ bộ AIGA trong `video/public/aiga`, phạm vi công cộng), `photo`, hoặc `pair` (cặp SAI/ĐÚNG có nhãn). Mỗi dòng tối đa khoảng 22 ký tự. Người dùng thích cách lấy tư liệu này: dùng chính sản phẩm thiết kế thật, đặt cũ và mới hoặc sai và đúng cạnh nhau.
