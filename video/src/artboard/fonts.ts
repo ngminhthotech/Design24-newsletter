@@ -11,6 +11,7 @@ const LATIN = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+
 const FILES: [string, string, string][] = [
   ["Oswald", "oswald", "500"],
   ["Oswald", "oswald", "700"],
+  ["Be Vietnam Pro", "be-vietnam-pro", "100"],
   ["Be Vietnam Pro", "be-vietnam-pro", "500"],
   ["Be Vietnam Pro", "be-vietnam-pro", "700"],
   ["Be Vietnam Pro", "be-vietnam-pro", "800"],

@@ -22,7 +22,11 @@ RECENT = 5
 
 
 def look_ids():
-    return re.findall(r'^ {2}"([a-z-]+)": \{', LOOKS_TS.read_text(encoding="utf-8"), re.M)
+    """Phong cách đang dùng (khối LOOKS), không tính phong cách cũ tông tối (RETIRED_LOOKS)."""
+    ts = LOOKS_TS.read_text(encoding="utf-8")
+    ts = ts[ts.index("export const LOOKS"):]
+    ts = ts[: ts.index("\n};")]
+    return re.findall(r'^ {2}"([a-z-]+)": \{', ts, re.M)
 
 
 def _studio_specs_before(folder):
@@ -80,6 +84,10 @@ def kiem_tra(folder, spec):
     for i in range(1, len(types)):
         if types[i] == types[i - 1]:
             err.append(f"Cảnh {i} và {i + 1} cùng loại '{types[i]}': đổi loại hoặc chèn cảnh khác vào giữa.")
+    # Người dùng muốn hình ảnh chân thực: ít nhất 2 cảnh ảnh chụp ngoài đời (real, collage)
+    real = sum(1 for t in types if t in ("real", "collage"))
+    if real < 2:
+        err.append(f"Cần ít nhất 2 cảnh ảnh thực tế ('real' hoặc 'collage'), đang có {real}.")
     kinds = [k for s in scenes for k in _kinds(s)]
     if len(set(kinds)) < 3:
         err.append(f"Cần ít nhất 3 loại mẫu thiết kế (kind) khác nhau, đang có {sorted(set(kinds))}.")
