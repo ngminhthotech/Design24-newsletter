@@ -39,10 +39,13 @@ MODEL2 = "vinai/PhoWhisper-small"
 TONES = {"̀": "huyền", "́": "sắc", "̃": "hỏi", "̉": "hỏi", "̣": "nặng"}  # giọng miền Nam đọc ngã như hỏi
 ONSET = [("gi", "d"), ("v", "d"), ("tr", "ch"), ("s", "x"), ("r", "d"), ("qu", "w"), ("ngh", "ng"), ("gh", "g"), ("k", "c")]
 CODA = [("nh", "n"), ("ng", "n"), ("ch", "t"), ("c", "t")]
-ALIKE = {"dầy": "dày", "giây": "dây", "giày": "dày", "đì": "đi"}  # "đì" trong "Đì sai" (Design): máy nghe hay ghi "đi"
+ALIKE = {"t": "tê", "tư": "bốn", "dầy": "dày", "giây": "dây", "giày": "dày", "đì": "đi"}  # "đì" trong "Đì sai" (Design): máy nghe hay ghi "đi"
 
 
 BRAND_HEARD = re.compile(r"\b(?:vi|ghi)(?:nh)?\s*na\s*m?\s*m+\s*(?:iêu|ieu|iu|io|in|ilk|il|ưu|u|ư)\b")
+
+
+BRAND_NORM = [(r"\bt[oô]\s*-?\s*mi\s*-?\s*ca\b", "tomica"), (r"\blatin\b", "la tinh")]
 
 
 def syllable(w):
@@ -68,6 +71,7 @@ def words(t):
     t = unicodedata.normalize("NFC", t.lower())
     so = "không một hai ba bốn năm sáu bảy tám chín".split()
     t = re.sub(r"\b20(\d)(\d)\b", lambda m: f" hai không {so[int(m.group(1))]} {so[int(m.group(2))]} ", t)
+    t = re.sub(r"\b19(\d)(\d)\b", lambda m: f" một chín {so[int(m.group(1))]} {so[int(m.group(2))]} ", t)
     t = re.sub(r"(\d+)\s*cm\b", r"\1 xăng ti mét", t)
     t = re.sub(r"xăng[\s-]*ti[\s-]*mét", "xăng ti mét", t)
     t = re.sub(r"(\d+)\s*m\b", r"\1 mét", t)
@@ -82,6 +86,10 @@ def diff(want, heard):
     # Tên thương hiệu nước ngoài: máy nghe tách thành nhiều tiếng theo cách đọc Việt ("Vinamilk" -> "vi na miu")
     heard = BRAND_HEARD.sub("vinamilk", unicodedata.normalize("NFC", heard.lower()))
     heard = re.sub(r"\bluego\b", "lô gô", heard)
+    # Tên thương hiệu viết tách tiếng trong lời đọc ("Tô mi ca") mà máy nghe ghi liền ("Tomica"): đưa cả hai về một dạng
+    for pat, rep in BRAND_NORM:
+        want = re.sub(pat, rep, unicodedata.normalize("NFC", want.lower()))
+        heard = re.sub(pat, rep, heard)
     a, b = words(want), words(heard)
     sa, sb = [syllable(x) for x in a], [syllable(x) for x in b]
     sm = difflib.SequenceMatcher(a=sa, b=sb, autojunk=False)

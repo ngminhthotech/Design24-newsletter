@@ -273,7 +273,8 @@ def resolve(obj, credits, info=None):
 
 def resolve_file(path, out=None):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    credits, info = [], {}
+    # Ảnh đặt sẵn trong public (ví dụ ảnh thông cáo báo chí) khai báo tay trong "photoInfo": giữ lại
+    credits, info = [], dict(data.pop("photoInfo", None) or {})
     data = resolve(data, credits, info)
     data["photoInfo"] = info
     seen = set()

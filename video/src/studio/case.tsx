@@ -75,6 +75,11 @@ const Grid: React.FC<{ g: CaseGrid; w: number; h: number; at: number }> = ({ g, 
   const { n, cols, gap } = gridDims(g);
   const cell = gridCell(g, w, h);
   const step = Math.min(5, 40 / n);
+  if (n === 1 && !g.icons[0].startsWith("line:") && !g.icons[0].includes("@")) {
+    // Một ảnh (logo, hộp sản phẩm): dùng hết bề ngang, không ép vào ô vuông
+    const sp = spring({ frame: frame - at, fps: 30, config: { damping: 13, stiffness: 170, mass: 0.6 } });
+    return <Img src={staticFile(g.icons[0])} style={{ width: w, height: cell, objectFit: "contain", scale: String(0.7 + 0.3 * sp), opacity: Math.min(1, sp * 1.4) }} />;
+  }
   return (
     <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${cell}px)`, gap, justifyContent: "center" }}>
       {g.icons.map((ic, i) => {
